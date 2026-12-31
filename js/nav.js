@@ -1,0 +1,33 @@
+// 流向圖：從目標往外算一次最短距離，之後每個人只要查表就知道往哪走。純計算。
+import { ZONES } from './layout.js';
+import { zoneHits, wellHits, areaOf, WG, EDGE, INSIDE } from './space.js';
+import { WELLS } from './layout.js';
+const S = .125, X0 = -12, Z0 = -63, W = 584, H = 576, BODY = .23; // 每格 12.5 公分
+export class Nav {
+  constructor(box) {
+    this.rects = [...ZONES.flatMap((_, i) => zoneHits(i, box)), ...WELLS.flatMap(wellHits)]; this.box = box;
+    // 每平方公尺記住附近有哪些長方形，查碰撞才快
+    const bw = this.bw = Math.ceil(W * S), bh = Math.ceil(H * S); this.bins = Array.from({ length: bw * bh }, () => []); this.rects.forEach(r => { for (let i = Math.max(0, Math.floor(r[0] - X0 - .6)); i <= Math.min(bw - 1, Math.floor(r[1] - X0 + .6)); i++) for (let j = Math.max(0, Math.floor(r[2] - Z0 - .6)); j <= Math.min(bh - 1, Math.floor(r[3] - Z0 + .6)); j++) this.bins[j * bw + i].push(r); });
+    this.free = new Uint8Array(W * H); this.soft = new Uint8Array(W * H); const start = this.cell(24, ZONES[3].origin[2]); const block = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = X0 + (i + .5) * S, z = Z0 + (j + .5) * S; let d = 9; for (const r of this.near(x, z)) d = Math.min(d, Math.hypot(x - Math.min(r[1], Math.max(r[0], x)), z - Math.min(r[3], Math.max(r[2], z)))); if (d < BODY) block[j * W + i] = 1; else this.soft[j * W + i] = d < .3 ? 14 : d < .45 ? 6 : d < .65 ? 2 : 0; }
+    const q = [start]; this.free[start] = 1; while (q.length) { const c = q.pop(), i = c % W; for (const [n, ok] of [[c - 1, i > 0], [c + 1, i < W - 1], [c - W, c >= W], [c + W, c < W * (H - 1)]]) if (ok && !block[n] && !this.free[n]) { this.free[n] = 1; q.push(n); } }
+    const lane = dir => { const b = new Uint8Array(W * H); for (const g of WG) for (const l of g.lanes) if (l.dir === dir) for (let j = 0; j < H; j++) { const z = Z0 + (j + .5) * S; if (z > g.b && z < g.a) for (let i = 0; i < W; i++) if (Math.abs(X0 + (i + .5) * S - l.x) < .7) b[j * W + i] = 1; } return b; };
+    this.down = this.field((x, z) => areaOf(x, z) === 0 && z > INSIDE, lane(1)); this.up = this.field((x, z) => z < ZONES[3].origin[2] - 8, lane(-1));
+  }
+  cell(x, z) { return Math.floor((z - Z0) / S) * W + Math.floor((x - X0) / S); }
+  near(x, z) { return this.bins[Math.floor(z - Z0) * this.bw + Math.floor(x - X0)] || []; }
+  ok(x, z) { return this.free[this.cell(x, z)] === 1; }
+  field(goal, shut) { // Dial 桶佇列：直走 10、斜走 14，貼牆另外加分
+    const D = new Int32Array(W * H).fill(1e9), P = new Int32Array(W * H).fill(-1), B = [[]], put = (c, d) => { (B[d] ??= []).push(c); };
+    for (let c = 0; c < W * H; c++) if (this.free[c]) { const x = X0 + (c % W + .5) * S, z = Z0 + (Math.floor(c / W) + .5) * S; if (goal(x, z)) { D[c] = 0; put(c, 0); } }
+    const N = [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]];
+    for (let d = 0; d < B.length; d++) { const l = B[d]; if (!l) continue; for (const c of l) { if (D[c] !== d) continue; for (const [a, b, k] of N) { const n = c + a + b * W; if (n < 0 || n >= W * H || !this.free[n] || shut[n]) continue; if (a && b && (!this.free[c + a] || !this.free[c + b * W])) continue; const e = d + k + this.soft[n]; if (e < D[n]) { D[n] = e; P[n] = c; put(n, e); } } } B[d] = null; }
+    // 真正的路長（公尺，不含貼牆加分）和往前 0.9 公尺的方向
+    const L = new Float32Array(W * H).fill(-1), dx = new Float32Array(W * H), dz = new Float32Array(W * H), chain = []; for (let c = 0; c < W * H; c++) { if (D[c] >= 1e9) continue; let k = c; chain.length = 0; while (L[k] < 0 && P[k] >= 0) { chain.push(k); k = P[k]; } if (L[k] < 0) L[k] = 0; for (let i = chain.length - 1; i >= 0; i--) { const q = chain[i], e = Math.abs(P[q] - q); L[q] = L[P[q]] + (e === 1 || e === W ? S : S * 1.414); } let t = c; for (let i = 0; i < 7 && P[t] >= 0; i++) t = P[t]; const a = t % W - c % W, b = Math.floor(t / W) - Math.floor(c / W), l = Math.hypot(a, b) || 1; dx[c] = a / l; dz[c] = b / l; }
+    return { L, dx, dz };
+  }
+  /** 把圓推出牆外；回傳有沒有碰到 */
+  push(p, r) { let hit = false; for (let n = 0; n < 2; n++) for (const [a, b, c, d] of this.near(p.x, p.z)) { const x = Math.min(b, Math.max(a, p.x)), z = Math.min(d, Math.max(c, p.z)), ex = p.x - x, ez = p.z - z, q = ex * ex + ez * ez; if (q >= r * r) continue; hit = true; if (q > 1e-9) { const l = Math.sqrt(q); p.x = x + ex / l * r; p.z = z + ez / l * r; } else { const e = [p.x - a + r, b + r - p.x, p.z - c + r, d + r - p.z], m = Math.min(...e); if (m === e[0]) p.x = a - r; else if (m === e[1]) p.x = b + r; else if (m === e[2]) p.z = c - r; else p.z = d + r; } } return hit; }
+  /** 隨機找一個走得到的點 */
+  spot(rnd, x0, x1, z0, z1) { for (let k = 0; k < 60; k++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (this.ok(x, z)) return [x, z]; } return null; }
+}

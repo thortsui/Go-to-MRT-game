@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>鯨尾站 場景預覽</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/preview.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="look"></div>
+<div id="ui">
+  <header>
+    <div class="row" id="modes"><button data-mode="walk">走動</button><button data-mode="map">總覽</button><button id="auto">自動走</button><button id="more" aria-expanded="false">選項</button></div>
+    <div class="row" id="chips"></div>
+    <p id="status"></p>
+    <div id="panel" hidden>
+      <button id="run"></button><button id="ride"></button><button id="slow"></button><button id="stat"></button>
+      <pre id="stats" hidden></pre>
+    </div>
+  </header>
+  <div id="stickzone"><div id="stick"><i></i></div></div>
+  <p id="tip"></p>
+</div>
+<div id="load"><b>鯨尾站</b><span>準備場景中</span><i><u></u></i></div>
+<script type="module" src="js/preview.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# 金鑰與個人設定
+.env
+.env.*
+*.pem
+*.key
+.claude/
+# 套件、快取、暫存
+node_modules/
+__pycache__/
+.playwright-mcp/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+# 測試時順手拍的畫面（成品截圖保留）
+截圖/畫面_*.png
+截圖/慢網路_*.png
+# 測試順手拍的遊戲畫面（要留的另外挑進 截圖/）
+截圖/特效_*.png
+截圖/遊戲_*_[0-9]*x[0-9]*.png

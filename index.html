@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#16233b">
+<meta name="description" content="12:10 到 01:00，撐傘、擠過人潮，趕上末班車。">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="format-detection" content="telephone=no">
+<title>末班車衝衝衝</title>
+<link rel="icon" type="image/png" sizes="64x64" href="icons/icon-64.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+<link rel="modulepreload" href="vendor/three/three.module.min.js"><link rel="modulepreload" href="vendor/three/three.core.min.js">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="look"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div id="info"><div id="clock"><b>12:10</b><span></span></div><p id="far"><span></span><span></span></p></div>
+  <div id="stickzone"><div id="stick"><i></i></div></div>
+  <div id="skills"><div id="power"><span>體力</span><i><u></u></i></div>
+    <button type="button" id="bumb" class="skill" aria-label="雨傘，按住撥開人群"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7C13 7 6 15 5 24q4.7-3.5 9.5 0Q19 20.5 24 24q5-3.5 9.5 0 4.8-3.5 9.5 0C42 15 35 7 24 7Z" fill="currentColor"/><path d="M24 24v13q0 4-4 4t-4-4" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><b>雨傘</b></button>
+    <button type="button" id="bpush" class="skill" aria-label="擠，往前衝"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 12l14 12L5 36V12Zm17 0 19 12-19 12V12Z" fill="currentColor"/></svg><b>擠</b></button></div>
+  <p id="say" role="status"></p><div id="count" aria-hidden="true"></div>
+</div>
+
+<main id="home" class="screen scroll" hidden>
+  <header><img src="icons/badge.svg" width="200" height="200" alt=""><div><p>鯨尾站・末班 01:00</p><h1>末班車衝衝衝</h1></div></header>
+  <form class="card" autocomplete="off">
+    <label for="name">你的名字</label>
+    <input id="name" maxlength="8" placeholder="可不填" enterkeyhint="done" spellcheck="false">
+    <button type="button" id="bmatch" class="big off" aria-disabled="true"><b>自由配對</b><span>尚未開放</span></button>
+    <div class="row two"><button type="button" id="bhost" class="big off" aria-disabled="true"><b>開房間</b><span>尚未開放</span></button><button type="button" id="bsolo" class="big go"><b>電腦模式</b><span>現在可以玩</span></button></div>
+    <div class="or"><span>或輸入房號加入</span></div>
+    <div class="row"><input id="code" inputmode="numeric" placeholder="6 位數房號" aria-label="房號" disabled><button type="button" id="bjoin" class="off" aria-disabled="true">加入</button></div>
+    <p class="hint">連線功能尚未開放，目前先玩「電腦模式」：你和 7 個電腦對手搶上末班車。</p>
+  </form>
+  <a class="link" href="preview.html">只逛車站（場景預覽）</a>
+</main>
+
+<main id="solo" class="screen scroll" hidden>
+  <section class="card"><h2>選造型</h2><div id="skins" role="radiogroup" aria-label="造型"></div>
+    <h2>怎麼玩</h2>
+    <ul><li>12:10 出發，<b>01:00 前走進車廂</b>就成功。遊戲 1 分鐘是 2 秒，一局 100 秒。</li><li><b class="k">雨傘</b>按住，慢慢撥開前面的人；放開後人會擠回來。</li><li><b class="k">擠</b>往前衝一段，把旁邊的人推開。會用掉體力，停下不擠才會恢復。</li><li>擠到別的玩家，會把對方推開。</li><li>地上的橘色箭頭指著往車廂的方向。</li></ul>
+    <p class="hint" id="keys"></p>
+    <div class="row foot"><button type="button" id="sback" class="ghost">返回</button><button type="button" id="sstart" class="big go"><b>開始遊戲</b></button></div></section>
+</main>
+
+<div id="pause" class="veil scroll" role="dialog" aria-modal="true" aria-label="暫停" hidden><div class="card"><h2>暫停</h2><div class="opt"><span>畫質</span><div id="quality" class="seg"><button type="button" data-q="-1">自動</button><button type="button" data-q="2">高</button><button type="button" data-q="1">中</button><button type="button" data-q="0">低</button></div></div>
+  <button type="button" id="pgo" class="big go"><b>繼續</b></button><div class="row two"><button type="button" id="pagain" class="ghost">重新開始</button><button type="button" id="pexit" class="ghost">回首頁</button></div></div></div>
+<div id="result" class="veil scroll" role="dialog" aria-modal="true" aria-label="結果" hidden><div class="card"><h2 id="rtitle"></h2><p id="rsub"></p><ol id="rows"></ol><div class="row two foot"><button type="button" id="rexit" class="ghost">回首頁</button><button type="button" id="ragain" class="big go"><b>再玩一次</b></button></div></div></div>
+<div id="load" class="veil"><div class="card"><h2 id="ltext">準備中</h2><i class="bar"><u></u></i></div></div>
+<nav id="tools"><button type="button" id="bfull" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button type="button" id="bmute" aria-label="靜音"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path class="w" d="M16.5 9q2 3 0 6M19 6.5q4 5.5 0 11"/><path class="m" d="m17 9.5 5 5m0-5-5 5"/></svg></button><button type="button" id="bpause" aria-label="暫停" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></nav>
+<div id="toast" role="status"></div>
+<noscript>請開啟 JavaScript 才能遊玩。</noscript>
+<script>
+/* 程式沒載入完整時說明原因，不要整頁空白 */
+addEventListener('error', e => { if (!window.mrtUp && (e.target?.id === 'main' || e.error)) { const t = document.getElementById('ltext'); if (t) t.textContent = '遊戲沒有載入完整，請重新整理一次'; } }, true);
+</script>
+<script type="module" id="main" src="js/main.js"></script>
+</body>
+</html>

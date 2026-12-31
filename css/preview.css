@@ -1,0 +1,23 @@
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#d8cfba;color:#2a2f33;font:15px/1.4 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#view,#look{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+header{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;min-height:0;position:relative;z-index:2}
+.row{flex:none}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button{pointer-events:auto;font:inherit;font-weight:700;color:#2a2f33;background:#f6f0e0;border:2px solid #40464a;border-radius:10px;padding:5px 11px;min-height:36px;cursor:pointer;touch-action:manipulation}
+button.on{background:#2f7a68;color:#fff}
+button:focus-visible{outline:3px solid #d9762f;outline-offset:1px}
+#status{background:#22292dd9;color:#fff;border-radius:8px;padding:3px 10px;font-size:14px;max-width:100%}
+#panel{pointer-events:auto;background:#f6f0e0f2;border:2px solid #40464a;border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;max-width:min(430px,100%);min-height:0;overflow:auto;touch-action:pan-y}
+#panel[hidden]{display:none}
+#stats{flex-basis:100%;font:13px/1.5 Consolas,"Microsoft JhengHei",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#stickzone{position:absolute;left:0;bottom:0;width:44%;height:min(56%,300px);pointer-events:auto;touch-action:none;display:none}
+#stick{position:absolute;width:112px;height:112px;margin:-56px;left:82px;top:calc(100% - 82px);border-radius:50%;background:#f6f0e066;border:3px solid #40464a99}
+#stick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:#2f7a68;border:3px solid #fff}
+#tip{margin-top:auto;align-self:flex-end;text-align:right;background:#22292dd9;color:#fff;border-radius:8px;padding:3px 10px;font-size:13px;max-width:50%}
+.touch.walk #stickzone{display:block}
+.touch.open #stickzone,.open #tip{display:none} /* 選項打開時收起搖桿和提示，才不會疊在一起 */
+#load{position:fixed;inset:0;background:#2f7a68;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#load[hidden]{display:none}#load b{font-size:34px}#load i{width:min(240px,70vw);height:12px;border-radius:9px;background:#ffffff44;overflow:hidden}#load u{display:block;height:100%;width:0;background:#f2c14e}
+@media (max-height:420px){button{padding:3px 9px;min-height:32px;font-size:14px}header{max-width:78%}}
