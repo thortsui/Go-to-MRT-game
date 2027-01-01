@@ -1,8 +1,8 @@
 {
- "v": "906283d3",
- "kb": 306,
- "tris": 33930,
- "note": "單位公尺。block 是擋路的長方形 [x0,x1,z0,z1]（節點自己的座標）；fade 擋鏡頭時可變透明；roof 是天花；text 是可以貼字的平面。貼圖座標是公尺，adBlank 和 screenGrad 是 0～1。",
+ "v": "9f859a1e",
+ "kb": 291,
+ "tris": 33738,
+ "note": "單位公尺。block 是擋路的長方形 [x0,x1,z0,z1]（節點自己的座標）；fade 擋鏡頭時可變透明；roof 是天花；text 是可以貼字的平面。貼圖座標照 glTF 慣例存成 1 - v（v 往上），單位是公尺，adBlank 和 screenGrad 是 0～1。",
  "sets": {
   "exit": [
    [
@@ -45,7 +45,7 @@
    [
     "ex_megaphone",
     -1.9,
-    -0.34,
+    0.15,
     -24,
     3.03
    ],
@@ -122,18 +122,16 @@
     5.57,
     0.4
    ],
-   "tris": 2952,
+   "tris": 2950,
    "mats": [
     "silverCeil",
     "steelBeam",
-    "darkBronze",
     "blueSign",
     "yellowPaint",
     "lineLight",
-    "ledString",
-    "whiteGloss",
-    "whiteSign",
-    "darkStone"
+    "downlight",
+    "whiteSignCool",
+    "whiteGlossCool"
    ],
    "block": false,
    "fade": true,
@@ -187,7 +185,7 @@
    "size": [
     1,
     1,
-    0.027
+    0.029
    ],
    "min": [
     -0.5,
@@ -197,14 +195,14 @@
    "max": [
     0.5,
     1,
-    0.027
+    0.029
    ],
    "tris": 202,
    "mats": [
     "steelBeam",
     "blueSign",
-    "whiteGloss",
-    "yellowPaint"
+    "yellowPaint",
+    "whiteGlossCool"
    ],
    "block": false
   },
@@ -227,9 +225,8 @@
    ],
    "tris": 310,
    "mats": [
-    "whiteGloss",
     "steelBeam",
-    "darkBronze"
+    "whiteGlossCool"
    ],
    "block": [
     [
@@ -265,8 +262,8 @@
    ],
    "tris": 302,
    "mats": [
-    "whiteGloss",
-    "steelBeam"
+    "steelBeam",
+    "whiteGlossCool"
    ],
    "block": [
     [
@@ -287,17 +284,16 @@
    "min": [
     -3.95,
     2.55,
-    -0.67
+    -0.19
    ],
    "max": [
     3.95,
     3.03,
-    -0.57
+    -0.09
    ],
    "tris": 364,
    "mats": [
-    "steelBeam",
-    "darkBronze"
+    "steelBeam"
    ],
    "block": false,
    "fade": true
@@ -321,8 +317,7 @@
    ],
    "tris": 198,
    "mats": [
-    "steelBeam",
-    "darkBronze"
+    "steelBeam"
    ],
    "block": false
   },
@@ -343,9 +338,9 @@
     5.55,
     0.4
    ],
-   "tris": 266,
+   "tris": 174,
    "mats": [
-    "darkStone",
+    "steelBeam",
     "granite"
    ],
    "block": [
@@ -378,12 +373,12 @@
    "tris": 202,
    "mats": [
     "granite",
-    "darkStone"
+    "steelBeam"
    ],
    "block": false
   },
   "ex_megaphone": {
-   "zh": "大聲公，原點在吊點（建議 x=-1.9 y=3.03 z=-0.34、轉 -24 度）",
+   "zh": "大聲公，原點在吊點（建議 x=-1.9 y=3.03 z=0.15、轉 -24 度）",
    "size": [
     0.4,
     0.54,
@@ -401,9 +396,8 @@
    ],
    "tris": 972,
    "mats": [
-    "whiteGloss",
     "steelBeam",
-    "darkBronze"
+    "whiteGlossCool"
    ],
    "block": false
   },
@@ -427,7 +421,7 @@
    "tris": 356,
    "mats": [
     "doorMetal",
-    "darkStone"
+    "steelBeam"
    ],
    "block": false
   },
@@ -451,9 +445,9 @@
    "tris": 8540,
    "mats": [
     "champCeil",
-    "darkStone",
+    "steelBeam",
     "downlight",
-    "whiteGloss"
+    "whiteGlossCool"
    ],
    "block": false,
    "roof": true
@@ -478,9 +472,9 @@
    "tris": 1954,
    "mats": [
     "champCeil",
-    "darkStone",
-    "downlight",
-    "whiteGloss"
+    "steelBeam",
+    "whiteGloss",
+    "downlight"
    ],
    "block": false,
    "roof": true
@@ -548,7 +542,7 @@
    "size": [
     8,
     4.4,
-    0.201
+    0.204
    ],
    "min": [
     -4,
@@ -558,7 +552,7 @@
    "max": [
     4,
     4.4,
-    0.101
+    0.104
    ],
    "tris": 718,
    "mats": [
@@ -638,7 +632,7 @@
    "size": [
     3,
     3.66,
-    0.116
+    0.119
    ],
    "min": [
     -1.5,
@@ -648,15 +642,15 @@
    "max": [
     1.5,
     3.66,
-    0.116
+    0.119
    ],
    "tris": 144,
    "mats": [
     "steelBeam",
-    "whiteGloss",
     "doorMetal",
     "adBlank",
-    "lineLight"
+    "lineLight",
+    "whiteGlossCool"
    ],
    "block": false
   },
@@ -682,9 +676,7 @@
     "whiteCeil",
     "steelBeam",
     "whiteGloss",
-    "rectLight",
-    "darkBronze",
-    "darkStone"
+    "rectLight"
    ],
    "block": false,
    "roof": true
@@ -890,8 +882,7 @@
    ],
    "tris": 120,
    "mats": [
-    "steelBeam",
-    "darkBronze"
+    "steelBeam"
    ],
    "block": false,
    "roof": true
@@ -940,7 +931,7 @@
    "tris": 126,
    "mats": [
     "whiteGloss",
-    "darkStone"
+    "steelBeam"
    ],
    "block": false,
    "roof": true
@@ -970,30 +961,28 @@
    "roof": true
   },
   "ex_beam": {
-   "zh": "灰鋼樑和鐵捲門軌，沿 x 長 7、前後寬 1.1，貼在天花底面往下 0.24。+z 那側是白色天花，-z 是金黃天花",
+   "zh": "灰鋼樑和鐵捲門軌，沿 x 長 7、前後寬 1.34，貼在天花底面往下 0.24。+z 那側是白色天花，-z 是金黃天花。放在交界線往白色那側 0.13 公尺（z +0.13），才不會壓到兩邊的燈",
    "size": [
     7,
     0.235,
-    1.1
+    1.34
    ],
    "min": [
     -3.5,
     -0.235,
-    -0.55
+    -0.67
    ],
    "max": [
     3.5,
     0,
-    0.55
+    0.67
    ],
-   "tris": 996,
+   "tris": 898,
    "mats": [
     "whiteGloss",
     "steelBeam",
-    "darkBronze",
     "doorMetal",
-    "yellowPaint",
-    "goldFrame"
+    "goldGlossCeil"
    ],
    "block": false,
    "roof": true
@@ -1020,7 +1009,6 @@
     "doorMetal",
     "steelBeam",
     "shutter",
-    "darkBronze",
     "signPink"
    ],
    "block": [
@@ -1065,7 +1053,6 @@
     "doorMetal",
     "steelBeam",
     "shutter",
-    "darkBronze",
     "whiteSign",
     "limeLight",
     "signRed"
@@ -1112,7 +1099,6 @@
     "doorMetal",
     "steelBeam",
     "shutter",
-    "darkBronze",
     "signRed"
    ],
    "block": [
@@ -1157,7 +1143,6 @@
     "doorMetal",
     "steelBeam",
     "shutter",
-    "darkBronze",
     "signCream"
    ],
    "block": [
@@ -1354,7 +1339,6 @@
    "tris": 664,
    "mats": [
     "steelBeam",
-    "darkBronze",
     "doorMetal"
    ],
    "block": [

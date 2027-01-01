@@ -52,7 +52,8 @@ export class Part {
   }
   /** 沿折線的圓管（兩端不封） */
   tube(m, path, r, seg = 6, { closed = false, col = 1 } = {}) {
-    const n = path.length, R = path.map((p, i) => { const a = path[closed ? (i + n - 1) % n : Math.max(0, i - 1)], b = path[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], t = norm(sub(b, a)), u = norm(cross(t, Math.abs(t[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), w = cross(t, u); return Array.from({ length: seg }, (_, k) => { const s = (k + .5) / seg * 2 * Math.PI, d = u.map((v, j) => v * Math.cos(s) + w[j] * Math.sin(s)); return [p.map((v, j) => v + d[j] * r), d, col]; }); });
+    let ref = null; const n = path.length, R = path.map((p, i) => { const a = path[closed ? (i + n - 1) % n : Math.max(0, i - 1)], b = path[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], t = norm(sub(b, a)), h = ref || (Math.abs(t[1]) > .9 ? [1, 0, 0] : [0, 1, 0]), k0 = dot(h, t), u = norm(h.map((v, j) => v - t[j] * k0)), w = cross(t, u); ref = u; // 沿路帶著同一個方向，轉彎才不會扭
+      return Array.from({ length: seg }, (_, k) => { const s = (k + .5) / seg * 2 * Math.PI, d = u.map((v, j) => v * Math.cos(s) + w[j] * Math.sin(s)); return [p.map((v, j) => v + d[j] * r), d, col]; }); });
     for (let i = 0; i < (closed ? n : n - 1); i++) for (let k = 0; k < seg; k++) { const A = R[i], B = R[(i + 1) % n], j = (k + 1) % seg; this.poly(m, [A[k], A[j], B[j], B[k]]); } return this;
   }
   /** 有倒角、可開洞的板片。dir 'down' 天花朝下：u=x v=z；'front' 朝 +z：u=x v=y。flush 的那幾側（l r b t）不倒角 */
