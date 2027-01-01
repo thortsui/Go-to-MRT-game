@@ -32,9 +32,9 @@ export const SOLO = { creep: 2.09 };
 export const ROD = {
   len: 1.12, rest: .857, least: .679, // 從握把基準點到傘尖，公尺；沒戳的時候伸出幾成、最多收到剩幾成
   out: .12,          // 戳出去、收回要幾秒
-  turn: 7, arc: 1.25, // 沒碰到人時最快轉多快（弧度/秒）、最多往旁邊揮幾弧度
-  flow: .9, carry: .45, // 被傘碰到的人閃開的速度（公尺/秒）、反覆打最多離原本的位置幾公尺
-  hop: .16, again: .35, // 使用者決定每次只閃開一點點：揮或戳一下，一個人最多閃幾公尺；同一個人隔幾秒才會再閃。按住不放不會一直推
+  turn: 7, arc: .55, // 沒碰到人時最快轉多快（弧度/秒）、最多往旁邊揮幾弧度
+  flow: 2.2, carry: .85, // 被傘碰到的人閃開的速度（公尺/秒）、反覆打最多離原本的位置幾公尺
+  hop: .45, again: .25, // 使用者決定傘只小幅左右擺、力道大，碰到就把人推開：揮或戳一下，一個人最多閃幾公尺；同一個人隔幾秒才會再閃。按住不放不會一直推
   hole: .56, keep: .8, // 戳進縫裡：傘兩邊多遠以內的人會閃開、多久才開始合起來
   miss: .15,         // 傘尖離人的中心這麼近，就是戳在身上而不是縫裡
   speed: .7,         // 用傘時走路剩幾成
@@ -88,7 +88,7 @@ export const NAMES = ['小鯨', '阿海', '浪浪', '珊珊', '豆花', '米糕'
 export const clockText = t => { const m = GAME.clock0 + Math.floor(Math.min(GAME.time, Math.max(0, t)) / GAME.perMin); return (m >= 60 ? '01:' : '12:') + String(m % 60).padStart(2, '0'); };
 /** 連線（js/net.js、js/online.js）。時間都是毫秒，除了 proto 都是建議值。規則或封包格式有改，proto 就要加 1，新舊版才不會混在一起 */
 export const NET = {
-  proto: 5, prefix: 'thortsui-lastmrt-', snap: 66, // snap：玩家狀態大約多久一筆，給播放時間軸用
+  proto: 6, prefix: 'thortsui-lastmrt-', snap: 66, // snap：玩家狀態大約多久一筆，給播放時間軸用
   ping: 1000, quiet: 8000,      // 心跳間隔、多久沒消息算斷線
   dial: 9000, hello: 6000,      // 連線、等對方回話的時限
   load: 25000,                  // 開局時最多等別人載入多久
