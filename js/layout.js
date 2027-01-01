@@ -1,5 +1,6 @@
 // 整站的配置表：打包程式（tools/build_pack.mjs）和瀏覽器共用同一份。單位公尺。
 // 座標：x 向東、z 向南（北是 -z）、y 向上。每區用自己的區域座標，origin 是它在世界裡的位置。
+// 狀態 'ghost'：只留碰撞，不打包也不畫，外觀由 js/plaza.js 的花台和柱子代替。
 // 每一筆：[模型 id, x, z, 轉幾度, y, 狀態]。牆的轉法：北 0、西 90、南 180、東 270。
 // 玩家動線由上往下：D 出口大廳（地面，出生）→ C 商店街 → B 穿堂層 → A 月台 → 上車。
 
@@ -77,6 +78,8 @@ function hall() {
     ['flower_pot_monstera', 17.7, 1.6, 0], ...[[47.2, -5.2], [47.3, 5.2]].map(([x, z]) => ['flower_pot_fiddleleaf', x, z, 0]));
   for (const x of [22, 30, 38, 46]) L.push(['road_city_busbay', x, -14, 0]);
   L.push(['ve_bus', 34, -14, 90], ['ve_bus', 45, -14, 90]);
+  // 廊道左右露天：牆、玻璃門、百貨和候車室的牆都不畫，只保留原本的碰撞位置（動線和寬度不變）
+  for (const q of L) if (/glass_wall|airport_entry|wl_glass|^shop_(window|jewel|bag|mann|rack)/.test(q[0]) || (/wl_|tk_/.test(q[0]) && q[1] < 48)) { q[3] ??= 0; q[4] ??= 0; q[5] = 'ghost'; }
   return L;
 }
 

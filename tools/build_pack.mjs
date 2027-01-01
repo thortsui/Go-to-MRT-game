@@ -1,7 +1,7 @@
 // 把模型庫的 glb 依 js/layout.js 打包成每區一個檔案。模型庫只讀不寫。
 // 用法：node tools/build_pack.mjs [A B C D]　（MESHOPT=<meshoptimizer 資料夾>，見 README）
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url'; import crypto from 'crypto';
-const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, '../assets'), LIB = path.resolve(HERE, '../../3D Model');
+const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, '../assets'), LIB = process.env.LIB || path.resolve(HERE, '../../3D Model');
 const rq = createRequire(pathToFileURL(path.join(LIB, 'tools/pack.mjs'))), im = n => import(pathToFileURL(rq.resolve(n)));
 const { NodeIO, Document } = await im('@gltf-transform/core'), { ALL_EXTENSIONS, KHRDracoMeshCompression } = await im('@gltf-transform/extensions'), draco = rq('draco3dgltf');
 const { MeshoptSimplifier: MS } = await import(pathToFileURL(path.join(process.env.MESHOPT || 'D:/DevCache/tmp/mrt/node_modules/meshoptimizer', 'index.js'))); await MS.ready;
@@ -52,7 +52,8 @@ for (const Z of ZONES) {
   if (only.length && !only.includes(Z.key)) continue;
   const doc = new Document(), buf = doc.createBuffer(), scene = doc.createScene(Z.key), M = {}; doc.createExtension(KHRDracoMeshCompression).setRequired(true).setEncoderOptions({ quantizePosition: 14, quantizeNormal: 8, quantizeColor: 8, quantizeTexcoord: 12 });
   const emit = (name, mat, q) => { const a = (t, x) => doc.createAccessor().setType(t).setArray(x).setBuffer(buf), prim = doc.createPrimitive().setAttribute('POSITION', a('VEC3', q.P)).setAttribute('NORMAL', a('VEC3', q.N)).setAttribute('TEXCOORD_0', a('VEC2', q.U)).setAttribute('COLOR_0', a('VEC3', Uint8Array.from(q.C, v => Math.round(Math.min(1, Math.max(0, v)) * 255))).setNormalized(true)).setIndices(a('SCALAR', q.P.length / 3 < 65535 ? Uint16Array.from(q.I) : q.I)).setMaterial(M[mat] ??= doc.createMaterial(mat)); scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(prim))); };
-  const by = new Map(); for (const it of Z.items) (by.get(it[0]) || by.set(it[0], []).get(it[0])).push(it);
+  const by = new Map(); for (const it of Z.items.filter(t => t[5] !== 'ghost')) (by.get(it[0]) || by.set(it[0], []).get(it[0])).push(it);
+  for (const id of new Set(Z.items.filter(t => t[5] === 'ghost').map(t => t[0]))) { const m = await model(id); meta.box[id] = [...m.lo, ...m.hi].map(r2); } // 只有碰撞
   const inst = [], merged = new Map(); let tris = 0;
   for (const [id, l] of by) { const m = await model(id); meta.box[id] = [...m.lo, ...m.hi].map(r2); meta.src[id] = { cat: m.cat, tris: m.src, kept: m.tris }; tris += m.tris * l.length;
     m.out.forEach((q, qi) => {
