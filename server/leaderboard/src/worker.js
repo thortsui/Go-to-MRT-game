@@ -35,7 +35,7 @@ async function read(req) {
 /** 操作紀錄摘要要和成績說得通：步數、每一區的先後、走的距離、按擠的次數 */
 export function sane(ms, g) {
   if (!g || typeof g !== 'object') return null; const { steps, zones, dist, push, rod } = g, sec = ms / 1000;
-  if (!num(steps, 1, 3100) || !num(dist, 120, 700) || !num(push, 0, 60) || !num(rod, 0, 101) || !Array.isArray(zones) || zones.length !== 7 || !zones.every(v => num(v, 0, 100))) return null;
+  if (!num(steps, 1, 3100) || !num(dist, 120, 700) || !num(push, 0, sec / .3 + 2) || !num(rod, 0, 101) || !Array.isArray(zones) || zones.length !== 7 || !zones.every(v => num(v, 0, 100))) return null;
   if (Math.abs(steps / 30 - sec) > .2 || zones[0] > .2 || zones[6] > sec) return null; // 一步 1/30 秒
   for (let i = 1; i < 7; i++) if (zones[i] - zones[i - 1] < 1.5) return null; // 大廳→扶梯→商店街→扶梯→穿堂→扶梯→月台
   return JSON.stringify({ steps, zones: zones.map(v => +v.toFixed(1)), dist: Math.round(dist), push, rod: +rod.toFixed(1) });
