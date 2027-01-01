@@ -1,8 +1,8 @@
 // 無頭跑很多局，分給幾個程序同時跑：node tests/sim.mjs [局數=200] [打法,打法] 。JOBS=8 改程序數，LITE=1 測裝置太慢時的省力算法，EFF=.6 改 0 號玩家的反應，PLAYERS=1 測單人模式，CROWD=0 測空站最快幾秒，SET=MOVE.each=.1,ROD.speed=.3 試參數。
 // 0 號玩家用指定打法，其他 7 個是一般的電腦對手。
 import fs from 'fs'; import { fork } from 'child_process'; import { fileURLToPath } from 'url';
-import { Nav } from '../js/nav.js'; import { Sim, unpack } from '../js/sim.js'; import { Bot } from '../js/bot.js'; import { MOVE, JAM, SOLO, ROD, PUSH, SURGE, GAP, CROWD, STUCK } from '../js/config.js'; import { areaOf } from '../js/space.js';
-for (const kv of (process.env.SET || '').split(',').filter(Boolean)) { const [k, v] = kv.split('='), [a, b] = k.split('.'); ({ MOVE, JAM, SOLO, ROD, PUSH, SURGE, GAP, CROWD, STUCK })[a][b] = v.includes('/') ? v.split('/').map(Number) : +v; }
+import { Nav } from '../js/nav.js'; import { Sim, unpack } from '../js/sim.js'; import { Bot } from '../js/bot.js'; import { MOVE, JAM, SOLO, ROD, PUSH, SURGE, GAP, CROWD, STUCK, OPEN, FLICK } from '../js/config.js'; import { areaOf } from '../js/space.js';
+for (const kv of (process.env.SET || '').split(',').filter(Boolean)) { const [k, v] = kv.split('='), [a, b] = k.split('.'); ({ MOVE, JAM, SOLO, ROD, PUSH, SURGE, GAP, CROWD, STUCK, OPEN, FLICK })[a][b] = v.includes('/') ? v.split('/').map(Number) : +v; }
 /** 像真人一樣只用走的：看哪邊有縫就鑽、跟在同方向的人後面、走不動就換邊貼牆或左右蹭。不用傘也不衝 */
 class Human extends Bot {
   think(s) {
@@ -11,7 +11,7 @@ class Human extends Bot {
     let top = -9, bt = 0; for (let k = -6; k <= 6; k++) { const t = k * .24, c = Math.cos(t), q = Math.sin(t), ux = fx * c - fz * q, uz = fx * q + fz * c; let d = 2.2; s.near(x + ux, z + uz, 1.4, j => { if (j === i) return; const e = s.x[j] - x, g = s.z[j] - z, f = e * ux + g * uz; if (f > .05 && f < d && Math.abs(e * uz - g * ux) < .4) { const w = s.vx[j] * ux + s.vz[j] * uz; d = Math.min(d, f + Math.max(0, w) * 1.2); } }); for (let t2 = .3; t2 < d; t2 += .3) if (!s.nav.ok(x + ux * t2, z + uz * t2)) { d = t2 - .3; break; }
       let w = d * (.3 + .7 * c); if (this.mode === 1) w += q * this.side * .7; if (this.mode === 2) w += Math.sin(now * 5) * q * .6; if (this.mode === 3) w += c * .6; if (w > top) { top = w; bt = t; } }
     const tight = a > 3 || a === 1 && Math.abs(x - 30) < 2.8 || a === 0 && z > 1.2; if (tight) bt = Math.sin(now * 4) * .25; const c = Math.cos(bt), q = Math.sin(bt); this.ax = fx * c - fz * q; this.az = fx * q + fz * c; return { mx: this.ax, mz: this.az }; } }
-const NAME = { hum: '真人式只走路', none: '直走都不用', gap: '找空隙不用技能', wall: '貼牆找空隙不用技能', umb: '只用雨傘棍', push: '只用擠', both: '兩者並用', mash: '擠一直連按' }, STY = ['both', 'both', 'both', 'push', 'umb', 'both', 'push'];
+const NAME = { hum: '真人式只走路', none: '直走都不用', gap: '找空隙不用技能', wall: '貼牆找空隙不用技能', umb: '只用雨傘棍', push: '只用擠', both: '兩者並用', all: '傘＋衝刺＋開傘', mash: '擠一直連按' }, STY = ['all', 'all', 'both', 'push', 'umb', 'all', 'push'];
 function play(nav, style, seed) {
   const s = new Sim(nav, { seed, players: +process.env.PLAYERS || 8, crowd: +(process.env.CROWD || 1) }); s.lite = !!process.env.LITE; const B = s.P.map((p, k) => new (!k && style === 'hum' ? Human : Bot)(k, k ? STY[k % 7] : style, k ? .5 + s.rnd() * .45 : +(process.env.EFF || .6), s.rnd)), last = s.P.map(p => [p.left, 0]), r = { split: {}, out: 0, wall: 0, stuck: 0, at: '', dens: [0, 0, 0, 0], ms: 0, thru: 0, jump: 0, far: 0, dt: [0, 0, 0, 0], dd: [0, 0, 0, 0], free: [0, 0] }; let pl = s.P[0].left; let sn = 0; const ox = new Float32Array(s.m), oz = new Float32Array(s.m);
   while (!s.over) { for (const b of B) s.input(b.k, b.think(s)); ox.set(s.x); oz.set(s.z); const t = performance.now(); s.step(); r.ms += performance.now() - t;

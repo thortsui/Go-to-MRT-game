@@ -86,6 +86,8 @@ export class CrowdView {
     // 擠出去的一圈
     let nw = 0; this.fx = this.fx.filter(f => (f.t += dt) < f.d); for (const f of this.fx.slice(-24)) { const t = f.t / f.d, e = 1 - (1 - t) ** 3; this.wave.setMatrixAt(nw, M4.compose(V.set(f.x, f.y + .06, f.z), QN.identity(), one.setScalar(.5 + f.r * 2 * e))); this.wave.aC.setXYZW(nw++, f.c.r, f.c.g, f.c.b, .85 * (1 - t)); } this.wave.count = nw; this.wave.instanceMatrix.needsUpdate = this.wave.aC.needsUpdate = true;
   }
+  /** 被打飛：水平位置照規則走，高度、翻滾、落地、爬起由步態播完 */
+  fling(e) { this.gait?.fling?.(e.i, { x0: e.x0, z0: e.z0, x1: e.x1, z1: e.z1, t: e.t, h: e.h, down: e.down, seed: e.seed }); }
   /** 路人嚇到：動作由步態自己播完。(x, z) 是他被推的方向 */
   scare(e) { this.gait?.startle?.(e.i, e.v, e.x, e.z); }
   /** 握把的世界座標，放進 this.g；i 是第幾個人，s 是沿著傘往前伸多少 */

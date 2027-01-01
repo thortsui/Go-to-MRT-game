@@ -34,6 +34,6 @@ export function packCrowd(sim, k, w, turn) {
 /** 每個人呼叫一次 f(編號, x, z, 面向, 被擠的樣子) */
 export function readCrowd(b, n, f) { const u = new Uint8Array(b), d = new DataView(b); if (u.length < 9) return; const X = d.getInt16(5), Z = d.getInt16(7); let i = -1; for (let o = 9; o < u.length;) { while (u[o] === 255) { i += 255; o++; } if (o + 5 > u.length) return; i += u[o] + 1; if (i >= n) return; const x = u[o + 1] << 4 | u[o + 2] >> 4, z = (u[o + 2] & 15) << 8 | u[o + 3]; f(i, (X + (x - 2048) * CM) / 100, (Z + (z - 2048) * CM) / 100, ((u[o + 4] & 248) + 4) / AMP, u[o + 4] & 7); o += 5; } }
 
-/** 訪客的操作。push 是到現在總共按了幾次擠（取 8 位元），掉一包也不會漏掉 */
-export function packInput(seq, i, push) { const d = new DataView(new ArrayBuffer(8)); d.setUint8(0, KIND.input); d.setUint16(1, seq); d.setInt8(3, s8(i.mx)); d.setInt8(4, s8(i.mz)); d.setInt8(5, s8(i.rx)); d.setInt8(6, s8(i.rz)); d.setUint8(7, push); return d.buffer; }
-export function readInput(b) { if (b.byteLength !== 8) return null; const d = new DataView(b); return { seq: d.getUint16(1), mx: d.getInt8(3) / 127, mz: d.getInt8(4) / 127, rx: d.getInt8(5) / 127, rz: d.getInt8(6) / 127, push: d.getUint8(7) }; }
+/** 訪客的操作。open 是按了幾次開傘；flick 是甩了幾次（高 7 位元）和最後一次的方向（1 是右）。push 是到現在總共按了幾次擠（取 8 位元），掉一包也不會漏掉 */
+export function packInput(seq, i, push, open = 0, flick = 0) { const d = new DataView(new ArrayBuffer(10)); d.setUint8(8, open); d.setUint8(9, flick); d.setUint8(0, KIND.input); d.setUint16(1, seq); d.setInt8(3, s8(i.mx)); d.setInt8(4, s8(i.mz)); d.setInt8(5, s8(i.rx)); d.setInt8(6, s8(i.rz)); d.setUint8(7, push); return d.buffer; }
+export function readInput(b) { if (b.byteLength !== 10) return null; const d = new DataView(b); return { seq: d.getUint16(1), mx: d.getInt8(3) / 127, mz: d.getInt8(4) / 127, rx: d.getInt8(5) / 127, rz: d.getInt8(6) / 127, push: d.getUint8(7), open: d.getUint8(8), flick: d.getUint8(9) }; }
