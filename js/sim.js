@@ -92,6 +92,12 @@ export class Sim {
     if (car > CROWD.inCar && oldest >= 0 && (this.lite || T % 3 === 0)) this.#refill(oldest); if (T % 2 === 0) { const i = this.rnd() * n | 0, a = area[i]; if (this.count[a] > this.target[a] * 1.15 && this.P.every(p => hyp(x[i] - x[p.i], z[i] - z[p.i]) > 20)) this.#refill(i); } /* 積太多人又沒人看到的地方，勻到缺人的區 */ if (T % 6 === 0) for (let i = T / 6 % 9 | 0; i < n; i += 9) if (this.kind[i] === UP && z[i] < OZ[3] - 8.6) { this.#refill(i); break; }
     if (this.t >= GAME.time || this.P.every(p => p.done)) { this.over = true; this.events.push({ e: 'end' }); }
   }
+  /** 連線的訪客用：只先算自己這一位，周圍的人照收到的位置。真正的結果以房主為準 */
+  predict(k) {
+    const { x, z, r, n, nav } = this, p = this.P[k], i = p.i, X = x[i], Z = z[i]; this.#hash(); this.area[i] = areaOf(X, Z); this.#player(p);
+    let a = 0, b = 0; const A = p.ghost > 0 ? .3 : p.press > 0 || p.re > .3 ? .4 : .9; this.near(x[i], z[i], .6, j => { if (j === i || j >= n) return; const u = x[i] - x[j], v = z[i] - z[j], d = hyp(u, v) || .01, o = r[i] + r[j] - d; if (o > 0) { a += u / d * o * A / (A + 1); b += v / d * o * A / (A + 1); } });
+    const q = Math.min(1, .09 / (hyp(a, b) || 1)), o = { x: x[i] + a * q, z: z[i] + b * q }; nav.push(o, r[i]); if (nav.ok(o.x, o.z)) { x[i] = o.x; z[i] = o.z; } else if (!nav.ok(x[i], z[i])) { x[i] = X; z[i] = Z; } this.area[i] = areaOf(x[i], z[i]); p.left = this.left(p);
+  }
   /** 掉出可走範圍（被擠進牆角）時，找旁邊最近的可走點 */
   #save(i, o) { for (let r = .12; r < .7; r += .12) for (let k = 0; k < 8; k++) { const a = o.x + Math.cos(k * .785) * r, b = o.z + Math.sin(k * .785) * r; if (this.nav.ok(a, b) && areaOf(a, b) === areaOf(o.x, o.z) && (!this.lx || hyp(a - this.lx[i], b - this.lz[i]) < .8)) { o.x = a; o.z = b; return true; } } return false; }
   /** 補人的位置：店裡、岔路底這些看不到的地方；穿堂和月台沒有遮蔽，玩家離 22 公尺以上才補 */

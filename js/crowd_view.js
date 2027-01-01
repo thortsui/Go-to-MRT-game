@@ -23,13 +23,15 @@ function folded() {
 /** 貼在地上的純色圖案：形狀用算的，邊緣平滑，沒有貼圖就沒有雜點 */
 const flat = (body, blend) => new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, blending: blend || T.NormalBlending, vertexShader: 'attribute vec4 aC; varying vec2 u; varying vec4 c; void main(){ u = position.xz * 2.; c = aC; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 u; varying vec4 c; void main(){ float r = length(u), w = fwidth(r) + .004, a = 0.; ${body} if (a < .003) discard; gl_FragColor = vec4(c.rgb, a * c.a); #include <colorspace_fragment>\n }`.replace('#include', '\n#include') });
 
+/** 玩家造型：格紋圍巾、黑色連帽外套、橘色 POLO、淺藍丹寧 */
+export const SKINS = 4;
 export class CrowdView {
   constructor(scene) { this.scene = scene; this.root = new T.Group(); scene.add(this.root); this.sets = {}; this.q = { near: 3.5, mid: 11, shadow: true }; this.fx = []; this.drawn = 0; }
   async init(onP) {
     const info = await fetch(BASE + 'people.json?t=' + Date.now()).then(r => r.json()), gl = new GLTFLoader(), d = new DRACOLoader(); d.setDecoderPath(new URL('../vendor/three/draco/', import.meta.url).href); d.setWorkerLimit(1); gl.setDRACOLoader(d);
     const g = await gl.loadAsync(`${BASE}people.glb?v=${info.v}`, e => onP?.(e.total ? e.loaded / e.total : .5)), geo = {}; g.scene.traverse(o => { if (o.isMesh) geo[o.name] = o.geometry; }); d.dispose(); this.geo = geo; const map = this.map = await new T.TextureLoader().loadAsync(`${BASE}faces.webp?v=${info.v}`); map.flipY = false; map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; this.mat = people({ map });
     const make = (k, cap) => { const G = geo[k]; G.setAttribute('aL', G.attributes._limb || G.attributes._LIMB); const m = new T.InstancedMesh(G, this.mat, cap); m.count = 0; m.frustumCulled = false; m.aM = new T.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(T.DynamicDrawUsage); G.setAttribute('aM', m.aM); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); m.visible = false; this.root.add(m); return m; };
-    for (let i = 0; i < MODELS; i++) this.sets['c' + i] = CAP.map((c, l) => make(`c${i}_${l}`, c)); for (let i = 0; i < 8; i++) this.sets['p' + i] = [0, 1, 2].map(l => make(`p${i}_${l}`, 8));
+    for (let i = 0; i < MODELS; i++) this.sets['c' + i] = CAP.map((c, l) => make(`c${i}_${l}`, c)); for (let i = 0; i < SKINS; i++) this.sets['p' + i] = [0, 1, 2].map(l => make(`p${i}_${l}`, 8));
     this.umb = new T.InstancedMesh(folded(), new T.MeshLambertMaterial({ vertexColors: true }), 8); this.umb.frustumCulled = false; for (let i = 0; i < 8; i++) this.umb.setColorAt(i, new T.Color(COLORS[i])); this.root.add(this.umb);
     const plane = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mk = (mat, n, o) => { const G = plane.clone(), m = new T.InstancedMesh(G, mat, n); m.aC = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(T.DynamicDrawUsage); G.setAttribute('aC', m.aC); m.count = 0; m.frustumCulled = false; m.renderOrder = o; this.root.add(m); return m; };
     this.sh = mk(flat('a = 1. - smoothstep(.1, 1., r);'), 620, 1); this.ring = mk(flat('a = smoothstep(.74 - w, .74 + w, r) * (1. - smoothstep(.93 - w, .93 + w, r));'), 8, 2);
