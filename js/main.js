@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { ZONES } from './layout.js';
 import { World } from './world.js';
+import { Night } from './night.js';
 import { Input } from './input.js';
 import { Nav } from './nav.js';
 import { HostSession } from './session.js';
@@ -19,7 +20,7 @@ const umb = { el: $('#bumb'), key: 'KeyJ', onDown: () => G.state === 'play' && p
 const input = new Input({ zone: $('#stickzone'), stick: $('#stick'), look: $('#look'), buttons: [umb, push], onLook: (dx, dy) => { const k = 3.4 / Math.min(innerWidth, 900); G.yaw -= dx * k; G.pitch = Math.max(-.35, Math.min(.5, G.pitch + dy * k * .6)); G.idle = 0; } });
 
 // ---------- 介面 ----------
-const show = s => { for (const k of ['home', 'solo']) $('#' + k).hidden = k !== s; if (s) $('#' + s).scrollTop = 0; }, busy = (t, p = 0) => { $('#load').hidden = !t; if (t) { $('#ltext').textContent = t; $('#load u').style.width = p * 100 + '%'; } };
+const night = new Night($('#home')); const show = s => { for (const k of ['home', 'solo']) $('#' + k).hidden = k !== s; if (s) $('#' + s).scrollTop = 0; night.show(s === 'home'); }, busy = (t, p = 0) => { $('#load').hidden = !t; if (t) { $('#ltext').textContent = t; $('#load u').style.width = p * 100 + '%'; } };
 let tt = 0; const toast = t => { $('#toast').textContent = t; clearTimeout(tt); tt = setTimeout(() => $('#toast').textContent = '', 2600); }, say = (t, s = 1.6) => { $('#say').textContent = t; G.sayT = s; };
 for (const b of ['#bmatch', '#bhost', '#bjoin']) $(b).onclick = () => toast('連線功能尚未開放，請先玩「電腦模式」');
 $('form').onsubmit = e => { e.preventDefault(); $('#name').blur(); }; $('#name').value = store.get('mrtName') || ''; $('#name').onchange = () => store.set('mrtName', $('#name').value.trim());
@@ -88,5 +89,5 @@ function frame(now) {
   // 自動畫質：連續 3 秒太慢就降一級
   if (G.q < 0 && !G.count) { G.slow = G.fps < 40 ? G.slow + dt : 0; if (G.slow > 3 && G.lv > 0) { G.lv--; G.slow = 0; G.fps = 60; setQ(-1); } }
 }
-window.mrtG = { G, world, crowd, input, renderer, scene, cam, umb, push, begin, home, finish, setPause, get nav() { return nav; } };
+window.mrtG = { G, night, world, crowd, input, renderer, scene, cam, umb, push, begin, home, finish, setPause, get nav() { return nav; } };
 busy('準備中', .1); await Promise.all([world.init(), crowd.init(p => busy('準備中', .1 + p * .8))]); nav = new Nav(world.meta.box); setQ(+(store.get('mrtQ') ?? -1)); busy(null); window.mrtUp = true; home(); requestAnimationFrame(frame); world.ensure(3).then(() => world.ensure(2));

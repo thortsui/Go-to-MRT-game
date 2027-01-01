@@ -29,6 +29,10 @@ h1{font-size:clamp(25px,8.2vw,44px);line-height:1.15;white-space:nowrap}h2{font-
 #load h2{text-align:center}
 .opt{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.seg{display:flex;gap:4px;flex:1}.seg button{flex:1;padding:4px 6px;min-width:44px}.seg .on{background:var(--navy);color:#fff}
 #rows{list-style:none;padding:0;display:grid;gap:3px}#rows li{display:grid;grid-template-columns:2.4em 14px 1fr auto;gap:8px;align-items:center;padding:3px 10px;border-radius:9px;background:#f0e7cf;font-size:15px}#rows li.me{background:#ffdf9f;font-weight:700}#rows i{width:14px;height:14px;border-radius:50%}#rows span:last-child{font-variant-numeric:tabular-nums}
+/* 首頁夜景：塔和煙火由 js/night.js 畫在後面 */
+.night{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:4;pointer-events:none}
+#home{background:none;box-shadow:none}#home>header{text-shadow:0 0 3px #0c1533,0 1px 6px #0c1533,0 0 14px #0c1533}#home>header p{font-weight:700}#home>header span,#home .link span{display:inline-block}#home .link{background:#0f1a30e6;border-radius:12px;padding:8px 16px}
+@media (max-width:549px){#home::before,#home::after{display:none}#home>header{width:min(430px,100%);flex:1 0 auto;min-height:150px;align-items:flex-end;gap:10px;padding-left:clamp(52px,17vw,78px)}#home>header img{width:clamp(66px,20vw,88px)}#home h1{font-size:clamp(25px,7.6vw,34px)}}
 /* 固定小按鈕 */
 #tools{position:fixed;top:var(--t);right:var(--r);z-index:7;display:flex;gap:6px}#tools button{width:42px;height:42px;min-height:0;padding:9px;background:#fbf5e6e6}#tools svg{width:100%;height:100%;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#tools .m,.mute #tools .w{display:none}.mute #tools .m{display:inline}
 /* 遊戲中 */
@@ -48,7 +52,7 @@ h1{font-size:clamp(25px,8.2vw,44px);line-height:1.15;white-space:nowrap}h2{font-
 #toast{position:fixed;left:50%;bottom:calc(var(--b) + 16px);transform:translateX(-50%);z-index:9;background:#101a2e;color:#fff;border-radius:12px;padding:8px 16px;width:max-content;max-width:calc(100% - 24px);text-align:center;pointer-events:none}#toast:empty{display:none}
 @media (max-width:380px){#clock b{font-size:26px}#clock,#far{font-size:13px}#info{padding:4px 10px}.screen>header{gap:10px}}
 @media (max-height:430px){#say{top:var(--t)}.skill{width:74px;height:74px}.skill svg{width:28px;height:28px}#bpush{width:82px;height:82px}#skills{gap:7px}#count{font-size:72px}.card{padding:12px;gap:8px}
-  #home{display:grid;grid-template-columns:minmax(0,auto) minmax(0,430px);justify-content:center;align-content:start;align-items:center}#home::before,#home::after{display:none}#home header{flex-direction:column;text-align:center}#home .card{grid-column:2;grid-row:1/3}#home .link{justify-self:center}h1{font-size:28px}
+  #home{display:grid;padding-left:calc(var(--l) + 78px);grid-template-columns:max-content minmax(0,430px);justify-content:center;align-content:start;align-items:center}#home::before,#home::after{display:none}#home header{flex-direction:column;text-align:center}#home .card{grid-column:2;grid-row:1/3}#home .link{justify-self:center;width:128px;padding:6px 4px;text-align:center}h1{font-size:28px}#home header div{width:7em}#home h1{font-size:30px;white-space:normal;width:3.1em;margin:auto}
   #solo .card,#result .card{width:min(620px,100%)}#skins{grid-template-columns:repeat(8,1fr)}#rows{grid-template-columns:1fr 1fr}}
 @media (min-width:900px) and (min-height:600px){#clock b{font-size:38px}#clock span,#far{font-size:17px}}
 @media (min-width:900px) and (min-height:431px){#solo .card{width:min(680px,100%)}#skins{grid-template-columns:repeat(8,1fr)}}
