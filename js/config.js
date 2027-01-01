@@ -25,6 +25,8 @@ export const JAM = {
   reach: 1.05, half: .5, // 前面多遠、左右多寬的人會讓開
   close: 1,          // 離開後約幾秒合起來
 };
+/** 單人模式（計時賽）：沒有對手幫忙開路，所以自己往前擠得快一點，成功率才和多人時差不多。建議 */
+export const SOLO = { creep: 2.62 };
 /** 收起的雨傘當棍子用 */
 export const ROD = {
   len: 1.3,          // 從身體中心到傘尖，公尺
@@ -60,3 +62,16 @@ export const QUALITY = [
 export const COLORS = ['#e9b23c', '#e0604c', '#4f9bd9', '#5fb46a', '#b57ad1', '#ef8fb0', '#48b8b0', '#c98a4b'];
 export const NAMES = ['小鯨', '阿海', '浪浪', '珊珊', '豆花', '米糕', '小潮', '阿岸', '波波', '芋圓', '海苔', '貝貝'];
 export const clockText = t => { const m = GAME.clock0 + Math.floor(Math.min(GAME.time, Math.max(0, t)) / GAME.perMin); return (m >= 60 ? '01:' : '12:') + String(m % 60).padStart(2, '0'); };
+/** 連線（js/net.js、js/online.js）。時間都是毫秒，除了 proto 都是建議值。規則或封包格式有改，proto 就要加 1，新舊版才不會混在一起 */
+export const NET = {
+  proto: 1, prefix: 'thortsui-lastmrt-', snap: 66, // snap：玩家狀態大約多久一筆，給播放時間軸用
+  ping: 1000, quiet: 8000,      // 心跳間隔、多久沒消息算斷線
+  dial: 9000, hello: 6000,      // 連線、等對方回話的時限
+  load: 25000,                  // 開局時最多等別人載入多久
+  player: 2, crowd: 3,          // 每幾步送一次：玩家 15 次／秒、附近路人 10 次／秒
+  near: 9, far: 50, next: 20,   // 公尺：near 內每次都送；同一區到 far、隔壁區到 next，每 4 次送 1 次
+  stale: 1000,                  // 多久沒收到某位玩家的操作，就當作放開搖桿
+  rate: 60, burst: 120,         // 每位訪客每秒最多幾個封包
+};
+/** 自由配對。人數和時間都是建議值。slots：固定的公開槽位數；need：湊滿幾人自動開始；slow：等多久提示可以改玩別的；again：一個人等時，隔多久重新找一次前面的槽位 */
+export const MATCH = { slots: 6, need: 4, count: 5000, slow: 30000, again: [12000, 20000], claim: 8000 };

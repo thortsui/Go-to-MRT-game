@@ -1,6 +1,6 @@
 // 遊戲規則：純邏輯，不碰畫面、網路和真實時間。只有房主執行；畫面和訪客只看 pack() 出來的狀態。
 // 整站是一張平面地圖（見 space.js），路人和玩家放在同一組陣列：0～n-1 是路人，n 之後是玩家。
-import { GAME, MOVE, JAM, ROD, PUSH, CROWD, STUCK } from './config.js';
+import { GAME, MOVE, JAM, SOLO, ROD, PUSH, CROWD, STUCK } from './config.js';
 import { areaOf, laneAt, WG, GATE, CARS, EDGE, INSIDE, BELT } from './space.js';
 import { ZONES } from './layout.js';
 export const DT = 1 / GAME.tick;
@@ -14,15 +14,15 @@ const DOWN = 0, UP = 1, IDLE = 2, GX = -14, GZ = -64, GW = 90, GH = 90, CELL = .
 
 export class Sim {
   /** nav：new Nav(meta.box)，算一次可以重複用。crowd：路人數倍率 */
-  constructor(nav, { seed = 1, players = GAME.players, crowd = 1 } = {}) {
-    this.nav = nav; this.rnd = rng(seed); const R = this.rnd, zone = CROWD.zone.map(v => Math.round(v * crowd)), well = CROWD.well.map(v => Math.round(v * crowd)), n = this.n = [...zone, ...well].reduce((a, b) => a + b, 0), m = this.m = n + players;
+  constructor(nav, { seed = 1, players = GAME.players, crowd = 1, creep = players > 1 ? JAM.creep : SOLO.creep } = {}) {
+    this.nav = nav; this.creep = creep; this.rnd = rng(seed); const R = this.rnd, zone = CROWD.zone.map(v => Math.round(v * crowd)), well = CROWD.well.map(v => Math.round(v * crowd)), n = this.n = [...zone, ...well].reduce((a, b) => a + b, 0), m = this.m = n + players;
     for (const k of ['x', 'z', 'vx', 'vz', 'kx', 'kz', 'yaw', 'sp', 'hx', 'hz', 'px', 'pz', 'part', 'wait', 'r', 'off', 'ph', 'slow', 'dx', 'dz', 'go', 'st', 'sx', 'sz', 'dn', 'hd', 'fl']) this[k] = new Float32Array(m);
     this.kind = new Uint8Array(m); this.pick = new Int8Array(m).fill(-1); this.door = new Int8Array(m); this.area = new Int8Array(m); this.home = new Int8Array(m); this.model = new Uint8Array(m); this.lane = new Int8Array(m).fill(-1);
     this.head = new Int32Array(GW * GH); this.next = new Int32Array(m); this.t = 0; this.tick = 0; this.over = false; this.events = []; this.boarded = 0; this.target = [...zone, ...well]; this.count = new Int32Array(7);
     const boxes = [[-7.5, 39.5, -2.3, 2.3], [.5, 39.5, OZ[1] - 5.8, OZ[1] + 5.8], [.5, 47.5, OZ[2] - 2.35, OZ[2] + 2.35], [27, 47.5, OZ[3] - 5.8, OZ[3] + 5.8], ...WG.map(g => [g.L, g.R, g.zh - 2.8, g.zl + 2.8])];
     let i = 0; this.target.forEach((c, a) => { for (let k = 0; k < c; k++, i++) { let p = null; for (let q = 0; q < 14; q++) { const s = nav.spot(R, ...boxes[a]); if (!s) continue; p = s; let near = false; for (let j = Math.max(0, i - k); j < i; j++) if (hyp(this.x[j] - s[0], this.z[j] - s[1]) < .5) { near = true; break; } if (!near) break; } p ??= [boxes[a][0], boxes[a][2]]; this.#ped(i, p[0], p[1], a); } });
     this.P = Array.from({ length: players }, (_, k) => { const i = n + k; this.x[i] = 24.6 + (k % 2) * 1.1; this.z[i] = OZ[3] + (Math.floor(k / 2) - 1.5) * 1.5; this.r[i] = MOVE.r; this.yaw[i] = Math.PI / 2; this.model[i] = k; this.area[i] = 3;
-      return { i, mx: 0, mz: 0, rx: 0, rz: 0, push: false, st: PUSH.max, rest: 9, dash: 0, ux: 1, uz: 0, ra: 0, re: 0, rw: 0, rodT: 0, hard: 0, press: 0, stag: 0, safe: 0, done: 0, rank: 0, left: 0, slim: 0, ghost: 0, best: 9e9, idle: 0, mark: [9e9, 0], ahead: 0, dens: 0, hits: 0, shoves: 0 }; });
+      return { i, mx: 0, mz: 0, rx: 0, rz: 0, push: false, st: PUSH.max, rest: 9, dash: 0, ux: 1, uz: 0, ra: 0, re: 0, rw: 0, rodT: 0, hard: 0, press: 0, stag: 0, safe: 0, done: 0, rank: 0, left: 0, slim: 0, ghost: 0, best: 9e9, idle: 0, mark: [9e9, 0], ahead: 0, dens: 0, hits: 0, shoves: 0, oz: 0 }; });
     for (const p of this.P) p.left = this.left(p); this.#hash();
   }
   #ped(i, x, z, a) { const R = this.rnd; this.x[i] = x; this.z[i] = z; this.vx[i] = this.vz[i] = this.kx[i] = this.kz[i] = this.px[i] = this.pz[i] = this.part[i] = this.hd[i] = this.fl[i] = this.slow[i] = 0; this.hx[i] = x; this.hz[i] = z; this.r[i] = CROWD.r; this.area[i] = this.home[i] = a; this.pick[i] = this.lane[i] = -1; this.model[i] = R() * MODELS | 0; this.ph[i] = R() * 6.28; this.off[i] = (R() - .5) * 1.1; this.sp[i] = CROWD.speed[0] + R() * (CROWD.speed[1] - CROWD.speed[0]);
@@ -87,10 +87,16 @@ export class Sim {
     (this.lx ??= new Float32Array(m)).set(x); (this.lz ??= new Float32Array(m)).set(z);
     // 面向
     if (!rest) for (let i = K % 3; i < n; i += 3) if (vx[i] * vx[i] + vz[i] * vz[i] > .06) { let d = Math.atan2(vx[i], vz[i]) - this.yaw[i]; d -= Math.round(d / 6.2832) * 6.2832; this.yaw[i] += d * Math.min(1, D * 16); }
-    for (const p of this.P) { const i = p.i; area[i] = areaOf(x[i], z[i]); p.left = this.left(p); if (!p.done && area[i] === 0 && z[i] > EDGE + .5) { p.done = this.t; p.rank = ++this.boarded; p.left = 0; p.dash = 0; this.events.push({ e: 'board', k: i - n, rank: p.rank }); } }
+    for (const p of this.P) { const i = p.i; area[i] = areaOf(x[i], z[i]); p.left = this.left(p); const line = EDGE + .5; if (!p.done && area[i] === 0 && z[i] > line) { p.done = this.t - (p.oz < line ? DT * (z[i] - line) / (z[i] - p.oz) : 0); /* 一步之內是哪一刻跨進車廂，計時才準到 0.01 秒 */ p.rank = ++this.boarded; p.left = 0; p.dash = 0; this.events.push({ e: 'board', k: i - n, rank: p.rank }); } p.oz = z[i]; }
     // ---- 人流補充：車廂太滿就讓最早上車的離開，補到最缺人的區 ----
     if (car > CROWD.inCar && oldest >= 0 && (this.lite || T % 3 === 0)) this.#refill(oldest); if (T % 2 === 0) { const i = this.rnd() * n | 0, a = area[i]; if (this.count[a] > this.target[a] * 1.15 && this.P.every(p => hyp(x[i] - x[p.i], z[i] - z[p.i]) > 20)) this.#refill(i); } /* 積太多人又沒人看到的地方，勻到缺人的區 */ if (T % 6 === 0) for (let i = T / 6 % 9 | 0; i < n; i += 9) if (this.kind[i] === UP && z[i] < OZ[3] - 8.6) { this.#refill(i); break; }
     if (this.t >= GAME.time || this.P.every(p => p.done)) { this.over = true; this.events.push({ e: 'end' }); }
+  }
+  /** 連線的訪客用：只先算自己這一位，周圍的人照收到的位置。真正的結果以房主為準 */
+  predict(k) {
+    const { x, z, r, n, nav } = this, p = this.P[k], i = p.i, X = x[i], Z = z[i]; this.#hash(); this.area[i] = areaOf(X, Z); this.#player(p);
+    let a = 0, b = 0; const A = p.ghost > 0 ? .3 : p.press > 0 || p.re > .3 ? .4 : .9; this.near(x[i], z[i], .6, j => { if (j === i || j >= n) return; const u = x[i] - x[j], v = z[i] - z[j], d = hyp(u, v) || .01, o = r[i] + r[j] - d; if (o > 0) { a += u / d * o * A / (A + 1); b += v / d * o * A / (A + 1); } });
+    const q = Math.min(1, .09 / (hyp(a, b) || 1)), o = { x: x[i] + a * q, z: z[i] + b * q }; nav.push(o, r[i]); if (nav.ok(o.x, o.z)) { x[i] = o.x; z[i] = o.z; } else if (!nav.ok(x[i], z[i])) { x[i] = X; z[i] = Z; } this.area[i] = areaOf(x[i], z[i]); p.left = this.left(p);
   }
   /** 掉出可走範圍（被擠進牆角）時，找旁邊最近的可走點 */
   #save(i, o) { for (let r = .12; r < .7; r += .12) for (let k = 0; k < 8; k++) { const a = o.x + Math.cos(k * .785) * r, b = o.z + Math.sin(k * .785) * r; if (this.nav.ok(a, b) && areaOf(a, b) === areaOf(o.x, o.z) && (!this.lx || hyp(a - this.lx[i], b - this.lz[i]) < .8)) { o.x = a; o.z = b; return true; } } return false; }
@@ -105,7 +111,7 @@ export class Sim {
     const lane = laneAt(x[i], z[i], this.area[i]), rod = p.re > .3;
     // 前面有幾個人擋著
     let c = 0; this.near(x[i] + fx * .45, z[i] + fz * .45, .5, j => { if (j === i) return; const a = x[j] - x[i], b = z[j] - z[i], f = a * fx + b * fz; if (f > .1 && f < .85 && Math.abs(a * fz - b * fx) < .42) c++; }); p.ahead += (c - p.ahead) * .25; let w = 0; this.near(x[i], z[i], MOVE.around, j => { if (j < n && hyp(x[j] - x[i], z[j] - z[i]) < MOVE.around) w++; }); p.dens += (w - p.dens) * .2;
-    const top = lane ? MOVE.escalator : MOVE.speed; let s = top * Math.max(MOVE.slowest, Math.max(0, 1 - c * MOVE.drag) * (1 - Math.max(0, p.dens - 1) * MOVE.each)); if (rod) s = Math.min(top, Math.max(s, top * ROD.speed * (lane ? 1.5 : 1) * Math.max(.5, 1 - c * .2))); if (p.press > 0) s = Math.max(s, Math.min(top, JAM.creep)); if (p.ghost > 0) s = Math.max(s, top * STUCK.speed); if (p.stag > 0) s *= .4; if (p.hard > 0) s = 0; const wx = p.mx * s, wz = p.mz * s;
+    const top = lane ? MOVE.escalator : MOVE.speed; let s = top * Math.max(MOVE.slowest, Math.max(0, 1 - c * MOVE.drag) * (1 - Math.max(0, p.dens - 1) * MOVE.each)); if (rod) s = Math.min(top, Math.max(s, top * ROD.speed * (lane ? 1.5 : 1) * Math.max(.5, 1 - c * .2))); if (p.press > 0) s = Math.max(s, Math.min(top, this.creep)); if (p.ghost > 0) s = Math.max(s, top * STUCK.speed); if (p.stag > 0) s *= .4; if (p.hard > 0) s = 0; const wx = p.mx * s, wz = p.mz * s;
     if (p.dash > 0) { p.dash -= DT; const v = PUSH.dist / PUSH.time; vx[i] = fx * v; vz[i] = fz * v; this.#bump(p, fx, fz); } else { const q = p.hard > 0 ? 1 : Math.min(1, MOVE.accel * DT); vx[i] += (wx - vx[i]) * q; vz[i] += (wz - vz[i]) * q; }
     const e = Math.exp(-6 * DT), belt = lane ? -lane.dir * BELT : 0, mx = (vx[i] + kx[i]) * DT, mz = (vz[i] + kz[i] + belt) * DT; kx[i] *= e; kz[i] *= e; const k = Math.max(1, Math.ceil(hyp(mx, mz) / .07)), o = { x: x[i], z: z[i] };
     for (let q = 0; q < k; q++) { if (p.dash > 0 && this.#wall(i, o.x, o.z, fx, fz)) { x[i] = o.x; z[i] = o.z; this.#slam(p, fx, fz); break; } o.x += mx / k; o.z += mz / k; this.nav.push(o, this.r[i]); } x[i] = o.x; z[i] = o.z; if (p.dash <= 0 && p.hard <= 0 && hyp(vx[i], vz[i]) > MOVE.speed) { vx[i] *= .35; vz[i] *= .35; }

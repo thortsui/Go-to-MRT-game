@@ -1,0 +1,20 @@
+# Cloudflare 設定。這裡沒有任何金鑰，可以放進倉庫。
+name = "mrt-leaderboard"
+main = "src/worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+send_metrics = false
+
+[vars]
+# 准許哪些網址使用，用逗號分開，結尾不要加斜線
+ALLOW = "https://thortsui.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mrt-leaderboard"
+# 建好資料庫後，把指令印出來的 database_id 貼在這裡
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[triggers]
+# 每天清掉過期的票證、限流計數和舊亂數
+crons = ["17 19 * * *"]

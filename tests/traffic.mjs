@@ -1,0 +1,11 @@
+// 算連線時每位訪客的流量：node tests/traffic.mjs　真的跑一局（8 個都是電腦），照 netplay.js 的頻率打包，不需要網路。
+import fs from 'fs'; import { Nav } from '../js/nav.js'; import { Sim, DT } from '../js/sim.js'; import { Bot } from '../js/bot.js'; import { JAM, NET } from '../js/config.js'; import { packPlayers, packCrowd, packInput, readPlayers, readCrowd } from '../js/snapshot.js';
+const S = new Sim(new Nav(JSON.parse(fs.readFileSync(new URL('../assets/meta.json', import.meta.url))).box), { seed: 7, players: 8, creep: JAM.creep }), bots = S.P.map((_, k) => new Bot(k, 'both', .7, S.rnd)), all = Array(8).fill(0), peak = Array(8).fill(0), HEAD = 70; let sec = Array(8).fill(0), turn = 0, packs = 0, big = 0, bad = 0, cpu = 0, ppl = 0, nc = 0;
+while (!S.over) {
+  for (const b of bots) S.input(b.k, b.think(S)); S.step(); const t = performance.now(); for (let k = 1; k < 8; k++) { const L = []; if (S.tick % NET.player === 0) L.push(packPlayers(S, S.tick * 33, S.t, 1, 1)); if (S.tick % NET.crowd === 0) L.push(...packCrowd(S, k, S.tick * 33, turn)); for (const b of L) { packs++; big = Math.max(big, b.byteLength); sec[k] += b.byteLength + HEAD; } if (k === 1 && S.tick % 30 === 0) for (const b of packCrowd(S, k, 1, turn)) { nc++; readCrowd(b, S.n, (i, x, z) => { ppl++; if (Math.hypot(x - S.x[i], z - S.z[i]) > .03) bad++; }); } }
+  if (S.tick % NET.crowd === 0) turn++; cpu += performance.now() - t; if (S.tick % 30 === 0) { for (let k = 1; k < 8; k++) { all[k] += sec[k]; peak[k] = Math.max(peak[k], sec[k]); } sec = Array(8).fill(0); }
+}
+const q = readPlayers(packPlayers(S, 5, S.t, 3, 4), 8), T = S.tick / 30, KB = v => (v / 1024).toFixed(1); if (!q || q.P.some((p, k) => Math.hypot(p.x - S.x[S.n + k], p.z - S.z[S.n + k]) > .02)) bad++;
+const avg = all.reduce((a, b) => a + b) / 7 / T, up = 15 * (packInput(0, { mx: 0, mz: 0, rx: 0, rz: 0 }, 0).byteLength + HEAD);
+console.log(`路人 ${S.n}　局長 ${T.toFixed(0)} 秒　還原錯誤 ${bad}　最大封包 ${big} 位元組`); console.log(`每位訪客下載 平均 ${KB(avg)} KB/秒、最高 ${KB(Math.max(...peak))} KB/秒，一局 ${(avg * T / 1048576).toFixed(2)} MB；上傳 ${KB(up)} KB/秒`); console.log(`房主上傳（8 人房 7 位訪客）平均 ${KB(avg * 7)} KB/秒 ＝ ${(avg * 7 * 8 / 1e6).toFixed(2)} Mbps、最高 ${(Math.max(...peak) * 56 / 1e6).toFixed(2)} Mbps；打包平均每步 ${(cpu / S.tick).toFixed(2)} 毫秒`);
+if (bad) process.exit(1);

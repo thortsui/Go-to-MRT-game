@@ -1,0 +1,13 @@
+{
+  "name": "mrt-leaderboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test.mjs",
+    "table": "wrangler d1 execute mrt-leaderboard --remote --file schema.sql",
+    "up": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}
