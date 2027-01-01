@@ -94,13 +94,13 @@ export function zoneShell(Z, i, mats) {
   // 地板：照外形分塊。第二塊是直的走道，倒影跟著轉向
   const X = [...new Set(Z.rects.flatMap(q => [q[0], q[1]]))].sort((a, b) => a - b), K = [...new Set(Z.rects.flatMap(q => [q[2], q[3]]))].sort((a, b) => a - b), FL = 'stoneFloor';
   if (i && i < 3) for (let u = 0; u + 1 < X.length; u++) for (let v = 0; v + 1 < K.length; v++) { const at = Z.rects.findIndex(q => q[0] <= X[u] && q[1] >= X[u + 1] && q[2] <= K[v] && q[3] >= K[v + 1]), lamp = at === 1 ? 'z' : ''; if (at < 0) continue; const a = X[u], b = X[u + 1], c = K[v], d = K[v + 1], L = (p, q, e, f) => q > p && f > e && g.mq(FL, [p, 0, f], [q, 0, f], [q, 0, e], [p, 0, e], lamp), V = VOID;
-    if (i === 1 && a < V[0] && b > V[1] && c < V[2] && d > V[3]) { L(a, V[0], c, d); L(V[1], b, c, d); L(V[0], V[1], c, V[2]); L(V[0], V[1], V[3], d); } else L(a, b, c, d); r.ceil(i === 2 && d < 4 ? 'yellow' : 'white', a, b, c, d, h, lamp || 'x'); }
+    if (i === 1 && a < V[0] && b > V[1] && c < V[2] && d > V[3]) { L(a, V[0], c, d); L(V[1], b, c, d); L(V[0], V[1], c, V[2]); L(V[0], V[1], V[3], d); } else L(a, b, c, d); if (i !== 2) r.ceil('white', a, b, c, d, h, lamp || 'x'); /* C 的天花是模型 */ }
   // 外圍的牆：門、整面的玻璃金牆、小店和整片模組的位置留空
   const mods = Z.items.filter(t => /town_shop|tk_window|wl_|wc_front/.test(t[0])).map(t => [t[1], t[2] * (/town_shop/.test(t[0]) ? 2.5 / 4.5 : 1), t[3] || 0]), fulls = Z.panels.filter(p => FULL.test(p[0]));
   const wallAt = (q, H, nm, band) => { const [ax, az, bx, bz] = q, up = ax === bx, on = (x, z, rot) => (up ? rot % 180 === 90 && Math.abs(x - ax) < .05 : rot % 180 === 0 && Math.abs(z - az) < .05), L = Math.hypot(bx - ax, bz - az), U = (x, z) => up ? (z - az) * Math.sign(bz - az) : (x - ax) * Math.sign(bx - ax), holes = []; const add = (x, z, w, t) => { const u = U(x, z); if (u + w / 2 > 0 && u - w / 2 < L) holes.push([Math.max(0, u - w / 2), Math.min(L, u + w / 2), t]); };
     if (up) for (const d of doors) if (d[0] === ax) add(ax, d[1], DOOR.half * 2, DOOR.h); for (const m of mods) if (on(...m)) add(m[0], m[1], 4, 3); for (const p of fulls) if (on(p[1], p[2], p[3])) add(p[1], p[2], p[4], p[5] >= H ? H : p[5]);
     g.face(nm, q, H, { holes }); if (band) g.face('stationBand', q, 2.9, { holes: holes.filter(o => o[2] >= 2.9), y: 2.66, off: .014 }); const n = [-(bz - az) / L * -.22, (bx - ax) / L * -.22]; g.quad([bx, H, bz], [ax, H, az], [ax + n[0], H, az + n[1]], [bx + n[0], H, bz + n[1]], C.dark, 'plastic'); g.quad([ax, H, az], [bx, H, bz], [bx + n[0], H, bz + n[1]], [ax + n[0], H, az + n[1]], C.dark, 'plastic'); };
-  if (!Z.open) for (const q of out) { wallAt(q, h, i === 2 && q[0] === 33 && q[2] === 33 ? 'whiteWall' : 'stationWall', i < 2); } else if (i === 0) for (const q of out) if (q[0] === q[2]) wallAt(q, h, 'stationWall', true);
+  if (!Z.open) for (const q of out) { wallAt(q, h, 'stationWall', i < 2); } else if (i === 0) for (const q of out) if (q[0] === q[2]) wallAt(q, h, 'stationWall', true);
   // 每條主動線只有這一塊方向牌（其他都改成地面箭頭），不會互相遮住，方向也不會矛盾
   for (const [x, z, side, low] of doors) { const big = h > 3.5, W2 = big ? 4 : 3.1, H2 = big ? .8 : .44, y = big ? 3.05 : 2.76; if (big) g.box(x - side * .03, x, y - H2 / 2 - .04, y + H2 / 2 + .04, z - W2 / 2 - .04, z + W2 / 2 + .04, C.dark); s.text(low ? '往 地面出口' : '往 月台', [x - side * .05, y, z], W2, H2, side > 0 ? 270 : 90, { bg: C.navy, fg: C.white, bar: C.org }); }
   if (i === 0) {
@@ -139,13 +139,10 @@ export function zoneShell(Z, i, mats) {
   }
   // 穿堂遠端牆上的黃綠燈帶
   if (i === 1) g.box(30.2, 39.8, 3.16, 3.24, -5.5, -5.4, C.steel).box(30.2, 39.8, 3.74, 3.82, -5.5, -5.4, C.steel).mq('limeBand', [30.2, 3.24, -5.41], [39.8, 3.24, -5.41], [39.8, 3.74, -5.41], [30.2, 3.74, -5.41], 'u');
-  if (i === 2) { // 金黃天花和灰白天花交界的灰色鋼樑、盡頭的黃綠燈帶
-    for (const z of [3.5, 3.95]) g.box(33, 40, h - .2, h, z, z + .16, '#4b4a46').box(33, 40, h - .24, h - .2, z - .05, z + .21, '#5e5c57'); g.box(33, 40, h - .06, h, 3.66, 3.95, '#c7a021');
-    g.mq('limeBand', [40, 3.3, 30.78], [33, 3.3, 30.78], [33, 3.75, 30.78], [40, 3.75, 30.78], 'u'); for (const [x, z, d] of [[34, 0, 270], [36.5, 6, 180], [36.5, 17, 180], [37.8, 28, 270]]) s.ground('月台', x, .016, z, d);
-  }
+  if (i === 2) for (const [x, z, d] of [[34, 0, 270], [36.5, 6, 180], [36.5, 17, 180], [37.8, 28, 270]]) s.ground('月台', x, .016, z, d);
   if (i === 3) { plaza(Z, g, r, s, C, far); for (const [x, z, d] of [[44.25, 7.5, 0], [40.4, 0, 90], [34.6, 0, 90]]) s.ground('月台', x, .016, z, d); }
   const solid = g.build(mats, s); solid.add(bake(Z.panels));
-  const fade = i === 3 ? pillars(h, () => new Geo()).map(({ x, z, r: rad, g: q, mesh, on }) => { const grp = q.build(mats), oz = Z.origin[2]; if (mesh) grp.add(mesh); const list = grp.children.map(m => { if (m === mesh) m.material.transparent = true; else { m.material = own(m.material); m.userData.own = true; } m.renderOrder = -1; return m.material; }); solid.add(grp); return { x, z: z + oz, r: rad, on: on && ((cx, cz, px, pz) => on(cx, cz - oz, px, pz - oz)), k: 1, list }; }) : [];
+  const fade = i === 3 ? pillars(h, () => new Geo()).map(({ x, z, r: rad, g: q, mesh, on }) => { const grp = q.build(mats), oz = Z.origin[2]; if (mesh) grp.add(mesh); const list = grp.children.map(m => { if (m === mesh) m.material.transparent = true; else { m.material = own(m.material); m.userData.own = true; } m.renderOrder = m === mesh ? 0 : -1; return m.material; }); solid.add(grp); return { x, z: z + oz, r: rad, on: on && ((cx, cz, px, pz) => on(cx, cz - oz, px, pz - oz)), k: 1, list }; }) : [];
   return { solid, fade, roof: r.build(mats), far: far.build(mats), signs: s.list };
 }
 
