@@ -1,5 +1,5 @@
 // 流向圖：從目標往外算一次最短距離，之後每個人只要查表就知道往哪走。純計算。
-import { ZONES } from './layout.js';
+import { ZONES, SPAWN, BACK } from './layout.js';
 import { zoneHits, wellHits, areaOf, WG, EDGE, INSIDE } from './space.js';
 import { WELLS } from './layout.js';
 const S = .125, X0 = -12, Z0 = -84, W = 512, H = 752, BODY = .23; // 每格 12.5 公分
@@ -8,11 +8,11 @@ export class Nav {
     this.rects = [...ZONES.flatMap((_, i) => zoneHits(i, box)), ...WELLS.flatMap(wellHits)]; this.box = box;
     // 每平方公尺記住附近有哪些長方形，查碰撞才快
     const bw = this.bw = Math.ceil(W * S), bh = Math.ceil(H * S); this.bins = Array.from({ length: bw * bh }, () => []); this.rects.forEach(r => { for (let i = Math.max(0, Math.floor(r[0] - X0 - .6)); i <= Math.min(bw - 1, Math.floor(r[1] - X0 + .6)); i++) for (let j = Math.max(0, Math.floor(r[2] - Z0 - .6)); j <= Math.min(bh - 1, Math.floor(r[3] - Z0 + .6)); j++) this.bins[j * bw + i].push(r); });
-    this.free = new Uint8Array(W * H); this.soft = new Uint8Array(W * H); const start = this.cell(17.5, ZONES[3].origin[2] + 8); const block = new Uint8Array(W * H);
+    this.free = new Uint8Array(W * H); this.soft = new Uint8Array(W * H); const start = this.cell(SPAWN(1)[0], ZONES[3].origin[2] + SPAWN(1)[1]); const block = new Uint8Array(W * H);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = X0 + (i + .5) * S, z = Z0 + (j + .5) * S; let d = 9; for (const r of this.near(x, z)) d = Math.min(d, Math.hypot(x - Math.min(r[1], Math.max(r[0], x)), z - Math.min(r[3], Math.max(r[2], z)))); if (d < BODY) block[j * W + i] = 1; else this.soft[j * W + i] = d < .3 ? 14 : d < .45 ? 6 : d < .65 ? 2 : 0; }
     const q = [start]; this.free[start] = 1; while (q.length) { const c = q.pop(), i = c % W; for (const [n, ok] of [[c - 1, i > 0], [c + 1, i < W - 1], [c - W, c >= W], [c + W, c < W * (H - 1)]]) if (ok && !block[n] && !this.free[n]) { this.free[n] = 1; q.push(n); } }
     const lane = dir => { const b = new Uint8Array(W * H); for (const g of WG) for (const l of g.lanes) if (l.dir === dir) for (let j = 0; j < H; j++) { const z = Z0 + (j + .5) * S; if (z > g.b && z < g.a) for (let i = 0; i < W; i++) if (Math.abs(X0 + (i + .5) * S - l.x) < .7) b[j * W + i] = 1; } return b; };
-    this.down = this.field((x, z) => areaOf(x, z) === 0 && z > INSIDE, lane(1)); this.up = this.field((x, z) => areaOf(x, z) === 3 && z > ZONES[3].origin[2] + 11.6, lane(-1));
+    this.down = this.field((x, z) => areaOf(x, z) === 0 && z > INSIDE, lane(1)); this.up = this.field((x, z) => areaOf(x, z) === 3 && z > ZONES[3].origin[2] + BACK, lane(-1));
   }
   /** 在某一段走道（ZONES[a].legs[k]）的 v 位置，左右可以走的範圍（柱子和小東西不算斷開）；座標都是世界座標 */
   span(a, k, v) { const g = ZONES[a].legs[k], oz = ZONES[a].origin[2], alongX = g[4] === 'x', s = (this.spans ??= {})[a * 9 + k] ??= [], n = Math.floor((v + 100) * 2); if (s[n]) return s[n]; const V = (n + .5) / 2 - 100, c = g[6] + (alongX ? oz : 0), lo = alongX ? g[2] + oz : g[0], hi = alongX ? g[3] + oz : g[1], scan = d => { let b = c, gap = 0; for (let t = c; t > lo && t < hi; t += d) { if (alongX ? this.ok(V, t) : this.ok(t, V)) { b = t; gap = 0; } else if ((gap += S) > 1.3) break; } return b; }; return s[n] = [scan(-S), scan(S)]; }

@@ -1,0 +1,582 @@
+{
+ "unit": "m",
+ "dims": {
+  "W": 6.5,
+  "H": 4.6,
+  "HE": 5.1,
+  "WALL": 3.4,
+  "IN": 0.85,
+  "L": 4,
+  "OUT": 5.55
+ },
+ "kb": 148,
+ "note": "solid = [x0, x1, z0, z1]，牆的碰撞長方形；null 是不擋路",
+ "parts": {
+  "ar_wall_stone": {
+   "min": [
+    -2.012,
+    0,
+    -0.03
+   ],
+   "max": [
+    2.012,
+    3.4,
+    0.045
+   ],
+   "size": [
+    4.024,
+    3.4,
+    0.075
+   ],
+   "tris": 326,
+   "mats": [
+    "darkBronze",
+    "darkStone"
+   ],
+   "solid": [
+    -2,
+    2,
+    -0.1,
+    0.05
+   ]
+  },
+  "ar_shop_glass": {
+   "min": [
+    -2,
+    0,
+    -0.75
+   ],
+   "max": [
+    2,
+    3.4,
+    0.03
+   ],
+   "size": [
+    4,
+    3.4,
+    0.78
+   ],
+   "tris": 836,
+   "mats": [
+    "whiteGloss",
+    "mallFloor",
+    "creamCeil",
+    "darkStone",
+    "rectLight",
+    "doorMetal",
+    "clearGlass"
+   ],
+   "solid": [
+    -2,
+    2,
+    -0.75,
+    0.05
+   ]
+  },
+  "ar_shop_door": {
+   "min": [
+    -2,
+    0,
+    -0.75
+   ],
+   "max": [
+    2,
+    3.4,
+    0.1
+   ],
+   "size": [
+    4,
+    3.4,
+    0.85
+   ],
+   "tris": 1118,
+   "mats": [
+    "whiteGloss",
+    "mallFloor",
+    "creamCeil",
+    "darkStone",
+    "rectLight",
+    "doorMetal",
+    "doorGlass",
+    "clearGlass"
+   ],
+   "solid": [
+    -2,
+    2,
+    -0.75,
+    0.1
+   ]
+  },
+  "ar_shop_window": {
+   "min": [
+    -2.012,
+    0,
+    -0.62
+   ],
+   "max": [
+    2.012,
+    3.4,
+    0.14
+   ],
+   "size": [
+    4.024,
+    3.4,
+    0.76
+   ],
+   "tris": 1000,
+   "mats": [
+    "darkBronze",
+    "creamCeil",
+    "darkStone",
+    "goldWindow",
+    "goldFrame",
+    "clearGlass",
+    "doorMetal",
+    "whiteSign"
+   ],
+   "solid": [
+    -2,
+    2,
+    -0.62,
+    0.06
+   ]
+  },
+  "ar_signband": {
+   "min": [
+    -2,
+    0,
+    0
+   ],
+   "max": [
+    2,
+    0.75,
+    0.14
+   ],
+   "size": [
+    4,
+    0.75,
+    0.14
+   ],
+   "tris": 22,
+   "mats": [
+    "doorMetal",
+    "whiteSign"
+   ],
+   "solid": null
+  },
+  "ar_entry_glass": {
+   "min": [
+    -2,
+    0,
+    -0.75
+   ],
+   "max": [
+    2,
+    5.1,
+    0.12
+   ],
+   "size": [
+    4,
+    5.1,
+    0.87
+   ],
+   "tris": 310,
+   "mats": [
+    "darkBronze",
+    "darkStone",
+    "creamCeil",
+    "slatGlow",
+    "doorMetal",
+    "clearGlass"
+   ],
+   "solid": [
+    -2,
+    2,
+    -0.75,
+    0.12
+   ]
+  },
+  "ar_entry_panel": {
+   "min": [
+    -2,
+    0,
+    -0.03
+   ],
+   "max": [
+    2,
+    5.1,
+    0.62
+   ],
+   "size": [
+    4,
+    5.1,
+    0.65
+   ],
+   "tris": 70,
+   "mats": [
+    "darkBronze",
+    "whiteGloss",
+    "darkStone",
+    "steelBeam"
+   ],
+   "solid": [
+    -2,
+    2,
+    -0.1,
+    0.06
+   ]
+  },
+  "ar_ceil": {
+   "min": [
+    -3.294,
+    -1.2,
+    -2
+   ],
+   "max": [
+    3.294,
+    0.048,
+    2
+   ],
+   "size": [
+    6.588,
+    1.248,
+    4
+   ],
+   "tris": 2934,
+   "mats": [
+    "creamCeil",
+    "lineLight",
+    "bronzeSlat",
+    "slatGlow",
+    "darkBronze",
+    "doorMetal"
+   ],
+   "solid": null
+  },
+  "ar_ceil_b": {
+   "min": [
+    -3.294,
+    -1.2,
+    -2
+   ],
+   "max": [
+    3.294,
+    0.048,
+    2
+   ],
+   "size": [
+    6.588,
+    1.248,
+    4
+   ],
+   "tris": 2934,
+   "mats": [
+    "creamCeil",
+    "lineLight",
+    "bronzeSlat",
+    "slatGlow",
+    "darkBronze",
+    "doorMetal"
+   ],
+   "solid": null
+  },
+  "ar_ceil_start": {
+   "min": [
+    -3.294,
+    -1.2,
+    -2
+   ],
+   "max": [
+    3.294,
+    0.048,
+    2
+   ],
+   "size": [
+    6.588,
+    1.248,
+    4
+   ],
+   "tris": 1970,
+   "mats": [
+    "creamCeil",
+    "lineLight",
+    "bronzeSlat",
+    "slatGlow",
+    "darkBronze",
+    "doorMetal"
+   ],
+   "solid": null
+  },
+  "ar_ceil_entry": {
+   "min": [
+    -3.25,
+    -0.04,
+    -2
+   ],
+   "max": [
+    3.25,
+    0.022,
+    2
+   ],
+   "size": [
+    6.5,
+    0.062,
+    4
+   ],
+   "tris": 1602,
+   "mats": [
+    "steelBeam",
+    "greyPanelCeil",
+    "whiteGloss",
+    "downlight",
+    "doorMetal"
+   ],
+   "solid": null
+  },
+  "ar_beam": {
+   "min": [
+    -3.25,
+    -1.23,
+    -0.2
+   ],
+   "max": [
+    3.25,
+    0.5,
+    0.2
+   ],
+   "size": [
+    6.5,
+    1.73,
+    0.4
+   ],
+   "tris": 66,
+   "mats": [
+    "steelBeam",
+    "darkBronze"
+   ],
+   "solid": null
+  },
+  "ar_beam_out": {
+   "min": [
+    -3.25,
+    -1.23,
+    -0.2
+   ],
+   "max": [
+    3.25,
+    0.95,
+    0.2
+   ],
+   "size": [
+    6.5,
+    2.18,
+    0.4
+   ],
+   "tris": 66,
+   "mats": [
+    "steelBeam",
+    "darkBronze"
+   ],
+   "solid": null
+  },
+  "ar_column": {
+   "min": [
+    -0.415,
+    0,
+    -0.03
+   ],
+   "max": [
+    0.415,
+    3.4,
+    0.115
+   ],
+   "size": [
+    0.83,
+    3.4,
+    0.145
+   ],
+   "tris": 50,
+   "mats": [
+    "darkBronze",
+    "creamCeil",
+    "darkStone"
+   ],
+   "solid": [
+    -0.4,
+    0.4,
+    0,
+    0.115
+   ]
+  },
+  "ar_edge": {
+   "min": [
+    -0.05,
+    0,
+    -0.06
+   ],
+   "max": [
+    0.05,
+    3.4,
+    0.08
+   ],
+   "size": [
+    0.1,
+    3.4,
+    0.14
+   ],
+   "tris": 10,
+   "mats": [
+    "darkBronze"
+   ],
+   "solid": [
+    -0.05,
+    0.05,
+    -0.06,
+    0.08
+   ]
+  },
+  "ar_edge_tall": {
+   "min": [
+    -0.06,
+    0,
+    -0.06
+   ],
+   "max": [
+    0.06,
+    5.1,
+    0.13
+   ],
+   "size": [
+    0.12,
+    5.1,
+    0.19
+   ],
+   "tris": 10,
+   "mats": [
+    "steelBeam"
+   ],
+   "solid": [
+    -0.06,
+    0.06,
+    -0.06,
+    0.13
+   ]
+  },
+  "ar_hang_sign": {
+   "min": [
+    -1.05,
+    -0.88,
+    -0.108
+   ],
+   "max": [
+    1.05,
+    0,
+    0.108
+   ],
+   "size": [
+    2.1,
+    0.88,
+    0.216
+   ],
+   "tris": 1876,
+   "mats": [
+    "darkBronze",
+    "whiteSign",
+    "doorMetal"
+   ],
+   "solid": null
+  },
+  "ar_screen": {
+   "min": [
+    -1.9,
+    -0.87,
+    -0.074
+   ],
+   "max": [
+    1.9,
+    0,
+    0.074
+   ],
+   "size": [
+    3.8,
+    0.87,
+    0.149
+   ],
+   "tris": 140,
+   "mats": [
+    "steelBeam",
+    "screenGrad",
+    "doorMetal"
+   ],
+   "solid": null
+  },
+  "ar_blade_sign": {
+   "min": [
+    -0.06,
+    0,
+    0
+   ],
+   "max": [
+    0.06,
+    0.28,
+    0.78
+   ],
+   "size": [
+    0.12,
+    0.28,
+    0.78
+   ],
+   "tris": 134,
+   "mats": [
+    "doorMetal",
+    "whiteSign"
+   ],
+   "solid": null
+  },
+  "ar_cctv": {
+   "min": [
+    -0.05,
+    -0.05,
+    0
+   ],
+   "max": [
+    0.05,
+    0.05,
+    0.308
+   ],
+   "size": [
+    0.1,
+    0.1,
+    0.308
+   ],
+   "tris": 194,
+   "mats": [
+    "whiteGloss",
+    "darkBronze"
+   ],
+   "solid": null
+  },
+  "ar_motif": {
+   "min": [
+    -0.95,
+    -0.09,
+    0
+   ],
+   "max": [
+    0.95,
+    0.34,
+    0.05
+   ],
+   "size": [
+    1.9,
+    0.43,
+    0.05
+   ],
+   "tris": 534,
+   "mats": [
+    "whiteSign"
+   ],
+   "solid": null
+  }
+ }
+}
