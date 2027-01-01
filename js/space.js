@@ -1,6 +1,6 @@
 // 整站的平面空間：碰撞長方形、手扶梯井尺寸、高度。純計算，不碰 three.js 和畫面，遊戲邏輯和場景共用同一份。
 // 四區和三段手扶梯在平面圖上互不重疊，所以整站可以當成同一張平面地圖來算人流，高度另外查。
-import { ZONES, WELLS, PF, SHUT, GATES, BOOTH, VOID, LIFT, STAIR, COLS, COL_R, ESC_SPEED } from './layout.js';
+import { ZONES, WELLS, PF, SHUT, GATES, BOOTH, VOID, LIFT, STAIR, COLS, ESC_SPEED } from './layout.js';
 export const DOOR = { half: 1.6, h: 2.5 }, SHAFT = { in: 3.6, w: 5, lobby: 9 }, BELT = ESC_SPEED / 1.15;
 export const profile = (w, t) => { const u = Math.min(1, Math.max(0, (t - w.flat) / w.run)), e = .06; return w.rise * (u < e ? u * u / (2 * e * (1 - e)) : u > 1 - e ? 1 - (1 - u) ** 2 / (2 * e * (1 - e)) : (u - e / 2) / (1 - e)); };
 /** 手扶梯井的平面尺寸。lanes：dir 1 往上（往北）、-1 往下（往南） */
@@ -34,7 +34,7 @@ export function zoneHits(i, box) {
     const s = bz < az ? -1 : 1, a = Math.min(ax, ax + s * .3), b = Math.max(ax, ax + s * .3), lo = Math.min(az, bz), hi = Math.max(az, bz), d = D.find(d => d[0] === ax && d[1] > lo && d[1] < hi); if (d) L.push([a, b, lo, d[1] - DOOR.half], [a, b, d[1] + DOOR.half, hi]); else L.push([a, b, lo, hi]); }
   if (i === 0) { const { x0, x1 } = Z, d = Z.items.filter(t => t[0].endsWith('pf_psd') && t[5] === 'open').map(t => t[1]).sort((a, b) => a - b); let p = x0 - 1; for (const x of [...d, x1 + 5]) { L.push([p, x - .6, 6.0 - PF, 7.05 - PF]); p = x + .6; } L.push([x0 - 1, x1 + 1, PF - 7, PF - 6], [x0 - 1, x1 + 1, 8.95 - PF, 9.6 - PF], [24.7, 27.3, 6 - PF, 9.6 - PF], [6, 9.1, 6 - PF, 9.6 - PF], [46.9, x1 + 1, 6 - PF, 9.6 - PF], STAIR); }
   if (i === 1) L.push(VOID, LIFT, BOOTH, [29.1, 30.9, ...SHUT]);
-  if (i === 3) L.push(...COLS.map(([x, z]) => [x - COL_R, x + COL_R, z - COL_R, z + COL_R]));
+  if (i === 3) L.push(...COLS.map(([x, z, w, d]) => [x - w, x + w, z - d, z + d]));
   return L.map(([a, b, c, d]) => [a + ox, b + ox, c + oz, d + oz]);
 }
 /** 所在區域：0～3 是四區（A B C D），4～6 是三段手扶梯井（A-B、B-C、C-D）。先算好每 0.5 公尺一格，之後查表 */
