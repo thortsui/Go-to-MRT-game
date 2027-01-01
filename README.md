@@ -65,6 +65,7 @@ node tools/build_icons.mjs         # 圖示
 - 規則：`js/config.js`（所有可調數字）、`sim.js`（規則）、`bot.js`（電腦對手）、`session.js`（一局的管理）、`nav.js`（流向圖）、`space.js`（碰撞與高度）
 - 畫面：`js/main.js`（遊戲主程式）、`crowd_view.js`（人物與特效）、`world.js`、`shell.js`、`layout.js`（場景）、`input.js`、`sound.js`
 - 成績：`js/board.js`（本機紀錄和網路排行榜介面）；`server/leaderboard/`（排行榜後端，[部署說明](server/leaderboard/README.md)）
+- 等待室：`js/room.js`；連線接口：`js/online.js`（還沒做，現在是空的）
 - `preview.html`、`js/preview.js`：場景預覽
 - `assets/` 打包好的模型；`vendor/` 函式庫，授權見 [vendor/授權清單.md](vendor/授權清單.md)
 
