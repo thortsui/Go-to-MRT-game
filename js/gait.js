@@ -1,0 +1,97 @@
+// 走路動作。兩部分：
+// 1. Gait：決定每個人的兩隻腳踩在地上的哪裡。腳踩下去就固定在那個位置，直到輪到它抬起來，所以不會滑；往前、倒退、側走、轉身、被推開都用同一套規則。
+// 2. GAIT_GLSL：在顯示卡上依腳的位置算髖、膝、踝、肩、肘怎麼彎，不用逐人骨架。每個點屬於哪一節由 tools/gait_rig.mjs 打包時寫好。
+// 只影響畫面：讀位置、方向和狀態，不改遊戲規則。
+import * as T from 'three';
+import { laneAt, heightAt, BELT } from './space.js';
+const TAU = Math.PI * 2, KINDS = 16, SK = 7;
+const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, near = a => a - Math.round(a / TAU) * TAU;
+/** 全部可調的數字。單位公尺、秒、弧度 */
+export const WALK = {
+  slow: .3, perSpeed: .5, fast: .25,   // 一個循環（兩步）走多遠＝slow＋perSpeed×速度；超過 1.2 公尺/秒後每快 1 只多 fast
+  least: .9,                           // 再慢也至少每秒這麼多個循環，擠在人群裡就變成小碎步
+  side: .44, back: .25, tight: .25,    // 側走、倒退、擠的時候步幅少幾成
+  stand: .63,                          // 走路時腳踩在地上的時間比例；越快越少
+  reach: .3, limit: .37,               // 腳最遠踩到身體前後多遠；超過 limit 就提早換腳
+  lift: .035, liftRun: .05,            // 抬腳高度：基本、每快 1 公尺/秒多多少
+  heel: .34, toe: .62,                 // 腳跟先著地時腳尖翹幾弧度、推離時腳跟抬幾弧度
+  sway: .02, narrow: .82,              // 重心左右移幾公尺、走路時兩腳比站著時靠近幾成
+};
+export const GAIT_GLSL = `
+attribute vec2 aL; attribute vec4 aM, aF, aG, aB, aH; uniform vec4 uS[${KINDS * SK}];
+// aM.zw 前傾和左右晃；aF、aG 左右腳的 x、z、離地、腳掌傾斜；aB 骨盆高低、重心左右、擺手＋4×哪一種人、腳的方向和呼吸；aH 右手要握的位置
+mat3 gArc(vec3 a, vec3 b) { vec3 k = cross(a, b); float c = dot(a, b), d = 1. / (1. + c); return mat3(c + k.x * k.x * d, k.z + k.x * k.y * d, k.x * k.z * d - k.y, k.x * k.y * d - k.z, c + k.y * k.y * d, k.x + k.y * k.z * d, k.y + k.x * k.z * d, k.y * k.z * d - k.x, c + k.z * k.z * d); }
+vec3 gX(vec3 p, float c, float s) { return vec3(p.x, p.y * c + p.z * s, p.z * c - p.y * s); }
+vec3 gY(vec3 p, float c, float s) { return vec3(p.x * c + p.z * s, p.y, p.z * c - p.x * s); }
+float gTw, gBr; // 骨盆轉向、呼吸
+/** 軀幹：骨盆和肩膀反向轉，頭保持朝前；重心左右移，頭只跟一點 */
+void gBody(inout vec3 p, inout vec3 n, float u) { float a = u < 1. ? mix(gTw, -gTw * 1.15, u) : mix(-gTw * 1.15, 0., min(u - 1., 1.)), c = cos(a), s = sin(a), y = p.y; p = gY(p, c, s); n = gY(n, c, s); p.y += aB.x + gBr * min(u, 1.); p.z += y * aM.z + gBr * (1. - abs(min(u, 2.) - 1.)); p.x += y * aM.w + aB.y * mix(1., .3, min(u * .5, 1.)); }
+/** 兩節的彎曲：端點固定，中間關節往 pole 的方向凸出去 */
+vec3 gBend(vec3 a, vec3 b, float l1, float l2, vec3 pole) { vec3 d = b - a; float L = max(length(d), .02); d /= L; float k = max(1., L / (l1 + l2)); l1 *= k; l2 *= k; L = max(L, abs(l1 - l2) + .01); float q = (l1 * l1 - l2 * l2 + L * L) / (2. * L); return a + d * q + normalize(pole - d * dot(pole, d)) * sqrt(max(l1 * l1 - q * q, 0.)); }
+void gLeg(inout vec3 p, inout vec3 n, float u, float s, vec4 F, float yaw, vec4 A, vec4 B) {
+  vec3 dir = vec3(s * B.x, -sqrt(1. - B.x * B.x), 0.), H = vec3(s * A.x, A.y, 0.), K = H + dir * A.z, J = K + dir * A.w, o = vec3(0., -B.y, F.w < 0. ? B.z : -B.w), h = H, n0 = n, p0 = p; gBody(h, n0, 0.); n0 = n; gBody(p0, n0, 0.);
+  float c = cos(F.w), e = sin(F.w), cy = cos(yaw), sy = sin(yaw); vec3 base = vec3(F.x, B.y + F.z, F.y), a = base + gY(o - gX(o, c, e), cy, sy);
+  vec3 k = gBend(h, a, A.z, A.w, vec3(s * .1 + sy * .6, 0., 1.)); mat3 R1 = gArc(dir, normalize(k - h)), R2 = gArc(dir, normalize(a - k));
+  vec3 p1 = h + R1 * (p - H), p2 = k + R2 * (p - K), q = p - J; float toe = F.w < 0. ? smoothstep(B.z - .015, B.z + .035, q.z) * .8 : 0.; vec3 p3 = base + gY(mix(gX(q - o, c, e) + o, q, toe), cy, sy), n1 = R1 * n, n2 = R2 * n, n3 = gY(gX(n, c, e), cy, sy);
+  float w = fract(min(u, 2.999)); if (u < 1.) { p = mix(p0, p1, w); n = mix(n0, n1, w); } else if (u < 2.) { p = mix(p1, p2, w); n = mix(n1, n2, w); } else { p = mix(p2, p3, w); n = mix(n2, n3, w); } }
+void gArm(inout vec3 p, inout vec3 n, float u, float s, float gain, vec4 S, vec4 E, vec3 P, bool hand) {
+  vec3 p0 = p, n0 = n, h = S.xyz, e = E.xyz, t = n, p1, p2, n1, n2; gBody(p0, n0, 1.); gBody(h, t, 1.);
+  if (hand) { vec3 a = E.xyz - S.xyz, b = P - E.xyz; float l1 = length(a), l2 = length(b); vec3 g = aH.xyz, k = gBend(h, g, l1, l2, vec3(-.55, -1., -.35)); mat3 R1 = gArc(a / l1, normalize(k - h)), R2 = gArc(b / l2, normalize(g - k)); p1 = h + R1 * (p - S.xyz); p2 = k + R2 * (p - E.xyz); n1 = R1 * n; n2 = R2 * n; }
+  else { float run = clamp(gain - 1., 0., 1.), g = min(gain, 1.) * S.w, a = clamp((aG.y - aF.y) * s * (.85 + run * .5), -.75, .75) * g - aM.z * .5 * S.w, b = S.w * (.1 + run * 1.15 + max(a, 0.) * .7), in1 = -s * (.1 * (1. - min(gain, 1.)) + run * .06) * S.w, c = cos(a), d = sin(a), c2 = cos(a + b), d2 = sin(a + b), cz = cos(in1), sz = sin(in1), tw = -gTw * 1.15, cy = cos(tw), sy = sin(tw);
+    mat2 Z = mat2(cz, sz, -sz, cz); vec3 q = p - S.xyz, r = E.xyz - S.xyz, m = p - E.xyz; q.xy = Z * q.xy; r.xy = Z * r.xy; m.xy = Z * m.xy; n1 = n; n1.xy = Z * n1.xy; n2 = gY(gX(n1, c2, d2), cy, sy); n1 = gY(gX(n1, c, d), cy, sy); p1 = h + gY(gX(q, c, d), cy, sy); p2 = h + gY(gX(r, c, d) + gX(m, c2, d2), cy, sy); }
+  if (u < 1.) { p = mix(p0, p1, u); n = mix(n0, n1, u); } else { float w = min(u - 1., 1.); p = mix(p1, p2, w); n = mix(n1, n2, w); } }
+void gait(inout vec3 p, inout vec3 n) {
+  int k = int(floor(aB.z / 4. + .001)) * ${SK}; float gain = mod(aB.z, 4.), a = aL.x, u = aL.y, w = aB.w, yR = mod(w, 256.), yL = mod(floor(w / 256.), 256.), br = floor(w / 65536.); gTw = clamp((aG.y - aF.y) * .28, -.16, .16); gBr = (br / 255. - .5) * .012; yL = (yL / 255. - .5) * 2.; yR = (yR / 255. - .5) * 2.;
+  if (a > .5 && a < 3.5) { float b = a - 2.; vec4 A = uS[k], B = uS[k + 1]; if (b > .98) gLeg(p, n, u, 1., aF, yL, A, B); else if (b < -.98) gLeg(p, n, u, -1., aG, yR, A, B); else { vec3 q = p, m = n; gLeg(p, n, u, 1., aF, yL, A, B); gLeg(q, m, u, -1., aG, yR, A, B); p = mix(q, p, b * .5 + .5); n = mix(m, n, b * .5 + .5); } }
+  else if (a > 3.5) gArm(p, n, u, 1., gain, uS[k + 2], uS[k + 3], vec3(0.), false);
+  else if (a < -.5) gArm(p, n, u, -1., gain, uS[k + 4], uS[k + 5], uS[k + 6].xyz, k >= ${12 * SK} && aH.w > .5);
+  else gBody(p, n, u); }
+`;
+// 每個人記住的東西：位置、速度、步伐進度、兩隻腳
+const X = 0, Z = 1, VX = 2, VZ = 3, PH = 4, ST = 5, ACT = 6, RUN = 7, BOB = 8, SWAY = 9, TIGHT = 10, FR = 11, FOOT = 12, FN = 8, N = FOOT + FN * 2; // 腳：x、z、方向、起點 x、z、方向、抬起進度（-1 是踩著）、傾斜
+const GW = 96, GH = 128, GX0 = -20, GZ0 = -100; // 每平方公尺有幾個人
+export class Gait {
+  constructor(info) { this.uS = { value: Array.from({ length: KINDS * SK }, () => new T.Vector4()) }; this.sk = []; this.grid = new Uint8Array(GW * GH); this.E = new Float32Array(46); this.used = new Set(); for (let k = 0; k < KINDS; k++) { const s = info[k < 12 ? 'c' + k : 'p' + (k - 12)].sk; this.sk.push(s); s.forEach((v, j) => this.uS.value[k * SK + j].fromArray(v)); } }
+  /** 接到材質上：取代原本的頂點計算 */
+  patch(s) { s.uniforms.uS = this.uS; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + GAIT_GLSL).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 gP = position; gait(gP, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = gP;'); }
+  /** 幫一批同種的人準備每人一份的資料；key 是 c0～c11 或 p0～p3 */
+  wear(m, key) { const pl = key[0] === 'p', b = new T.InstancedInterleavedBuffer(new Float32Array(m.instanceMatrix.count * 16), 16).setUsage(T.DynamicDrawUsage), G = m.geometry; for (const [n, o] of [['aF', 0], ['aG', 4], ['aB', 8], ['aH', 12]]) G.setAttribute(n, new T.InterleavedBufferAttribute(b, 4, o)); m.gait = b; m.kind = +key.slice(1) + (pl ? 12 : 0); }
+  start(m, n) { this.n = n; this.S = new Float32Array(m * N); this.hab = new Float32Array(m * 3); this.slot = Array(m - n).fill(null); this.frame = 1; for (let i = 0; i < m; i++) { this.S[i * N + PH] = Math.random(); this.S[i * N + FR] = -9; this.hab.set([.93 + Math.random() * .14, .75 + Math.random() * .4, Math.random()], i * 3); } }
+  begin(view, dt, now) { this.v = view; this.dt = dt; this.now = now; for (let k = 0; k < 46; k++) this.E[k] = 1 - Math.exp(-dt * k); /* 每秒追上目標的快慢 */ this.frame++; this.slot.fill(null); this.used.clear(); const { b } = view, g = this.grid.fill(0); for (let i = 0; i < b.m; i++) { const u = b.x[i] - GX0 | 0, v = b.z[i] - GZ0 | 0; if (u >= 0 && v >= 0 && u < GW && v < GH) g[v * GW + u]++; } }
+  /** 第 i 個人畫在 m 的第 c 格。位置、方向是這一幀畫出來的；size 是身高倍率，tall 是上下壓扁的倍率 */
+  put(i, m, c, x, y, z, yaw, size, ar, lean, roll, tall = size) {
+    const S = this.S, E = this.E, o = i * N, dt = this.dt, W = WALK, sk = this.sk[m.kind], a4 = sk[0], b4 = sk[1], hx = a4[0], hy = a4[1], l1 = a4[2], l2 = a4[3], ah = b4[1], ball = b4[2], heel = b4[3], cs = Math.cos(yaw), sn = Math.sin(yaw), p = i >= this.n ? this.v.b.P[i - this.n] : null, h0 = this.hab[i * 3], wide = hx + .05 * (l1 + l2), slope = ar > 3;
+    let dx = x - S[o + X], dz = z - S[o + Z], lane = slope ? laneAt(x, z, ar) : null; const belt = lane ? -lane.dir * BELT * dt : 0; dz -= belt; if (belt) for (let k = 0; k < 2; k++) { S[o + FOOT + k * FN + 1] += belt; S[o + FOOT + k * FN + 4] += belt; } // 手扶梯載著人走，腳跟著踏板
+    const fresh = this.frame - S[o + FR] > 2 || dx * dx + dz * dz > .6; S[o + X] = x; S[o + Z] = z; S[o + FR] = this.frame;
+    if (fresh) { const sp = this.v.b.sp[i], s = lane ? 0 : sp; S[o + VX] = sn * s; S[o + VZ] = cs * s; S[o + ACT] = cl(s / .8); S[o + RUN] = cl((s - 1.4) / 2); S[o + ST] = W.stand; S[o + BOB] = -.02; S[o + SWAY] = S[o + TIGHT] = 0; } else if (dt > 0) { const e = E[11]; S[o + VX] += (dx / dt - S[o + VX]) * e; S[o + VZ] += (dz / dt - S[o + VZ]) * e; }
+    const vx = S[o + VX], vz = S[o + VZ], sp = Math.sqrt(vx * vx + vz * vz), on = sp > (S[o + ACT] > .2 ? .07 : .13), fw = sp > .01 ? (vx * sn + vz * cs) / sp : 1, lat = Math.sqrt(Math.max(0, 1 - fw * fw)), push = p && (p.hard || p.press) && !p.dash, run = cl((sp - 1.4) / 2);
+    const u = x - GX0 | 0, v = z - GZ0 | 0, g = this.grid, q = v * GW + u, qx = x - GX0 - u > .5 ? 1 : -1, qz = z - GZ0 - v > .5 ? GW : -GW, rho = ((g[q] || 0) + (g[q + qx] || 0) + (g[q + qz] || 0) + (g[q + qx + qz] || 0)) / 4;
+    S[o + TIGHT] += (cl((rho - 1.3) / 1.6) * (1 - run) - S[o + TIGHT]) * (fresh ? 1 : E[3]); const tight = S[o + TIGHT];
+    S[o + ACT] += (cl(sp / .8) * (on ? 1 : 0) - S[o + ACT]) * E[on ? 9 : 6]; S[o + RUN] += (run - S[o + RUN]) * E[9]; const act = S[o + ACT], rn = S[o + RUN];
+    // 步頻、踩地比例
+    const len = (sp < 1.2 ? W.slow + W.perSpeed * sp : W.slow + W.perSpeed * 1.2 + W.fast * (sp - 1.2)) * (1 - W.side * lat - (fw < 0 ? -fw * W.back : 0)) * (1 - W.tight * tight) * h0 * size; let f = on ? Math.max(W.least, sp / len) : 0; S[o + ST] += (cl(W.stand + .05 * tight - .1 * Math.max(0, sp - 1), .32, .68) - S[o + ST]) * (fresh ? 1 : E[10]); const st = S[o + ST];
+    // 站定時腳應該在的位置（相對身體）。往前頂時一前一後；走路時兩腳靠近一點
+    const nar = wide * size * (1 - (1 - W.narrow) * act * (1 - lat)) * (1 + .45 * lat * act), sg = push ? .09 : 0, base = lean * .1, nx = k => k ? -nar : nar, nz = k => (k ? -sg * 1.3 : sg) + base;
+    const F = o + FOOT, off = k => { const w = F + k * FN, a = S[w] - x - cs * nx(k) - sn * nz(k), b = S[w + 1] - z + sn * nx(k) - cs * nz(k); return Math.sqrt(a * a + b * b); };
+    if (fresh) for (let k = 0; k < 2; k++) { const w = F + k * FN, t = (S[o + PH] + k * .5) % 1, D = on ? sp / f : 0, d = t < st ? st / 2 - t : 0, e = on ? D * d / (sp || 1) : 0; S[w] = S[w + 3] = x + cs * nx(k) + sn * nz(k) + vx * e; S[w + 1] = S[w + 4] = z - sn * nx(k) + cs * nz(k) + vz * e; S[w + 2] = S[w + 5] = yaw; S[w + 6] = -1; S[w + 7] = 0; }
+    const a0 = S[F + 6] >= 0, a1 = S[F + FN + 6] >= 0; let d0 = a0 ? 0 : off(0), d1 = a1 ? 0 : off(1), must = false;
+    if (!on) { const t0 = Math.abs(near(S[F + 2] - yaw)), t1 = Math.abs(near(S[F + FN + 2] - yaw)); must = a0 || a1 || d0 > .085 || d1 > .085 || t0 > .5 || t1 > .5; if (must) f = 1.35; if (push) f = 1.5; }
+    if (d0 > W.limit || d1 > W.limit) { if (a0 || a1) f *= 1.8; else { const k = d0 > d1 ? 0 : 1, t = (S[o + PH] + k * .5) % 1; if (t < st) S[o + PH] += st - t; f = Math.max(f, 1.6); } } // 腳落後太多：馬上換這隻腳
+    let ph = S[o + PH], dp = f * dt; if (!on && !push && !must || !dt) { /* 停下來：停在兩腳都踩著、下一步正要抬起的地方，再起步才不會頓 */ for (let k = 0; k < 2; k++) { const t = (ph + k * .5) % 1; dp = t < st ? Math.min(.9 * dt, Math.max(0, st - .004 - t)) : 0; if (t > .5 - .02 && t < st) break; } if (a0 || a1) dp = .9 * dt; } ph = S[o + PH] = (ph + dp) % 1;
+    const tl = f > 0 ? Math.min(1 / f, 1.2) : 0, st2 = Math.min(tl * st * .5, W.reach * size / (sp || 1)), B = m.gait.array, r = c * 16; let hip = 9, sw = 0, yaws = 0;
+    for (let k = 0; k < 2; k++) {
+      const w = F + k * FN, t = (ph + k * .5) % 1; let s = S[w + 6];
+      if (t >= st && s < 0 && dp > 0) { s = 0; S[w + 3] = S[w]; S[w + 4] = S[w + 1]; S[w + 5] = S[w + 2]; }
+      const land = s >= 0 && t < st; if (s >= 0) { s = land ? 1 : Math.max(s, (t - st) / (1 - st)); const e = s * s * (3 - 2 * s), rest = (1 - s) * (1 - st) * tl + (on ? st2 : 0), ax = x + cs * nx(k) + sn * nz(k) + vx * rest, az = z - sn * nx(k) + cs * nz(k) + vz * rest; S[w] = S[w + 3] + (ax - S[w + 3]) * e; S[w + 1] = S[w + 4] + (az - S[w + 4]) * e; S[w + 2] = S[w + 5] + near(yaw - S[w + 5]) * e; if (land) s = -1; } S[w + 6] = s;
+      // 腳掌：腳跟先著地 → 放平 → 腳跟抬起、腳尖推離 → 收腳、腳尖翹起
+      const P = (W.toe + .25 * rn) * act * (1 - .45 * tight) * (fw > 0 ? .35 + .65 * fw : .35), H = W.heel * act * fw * (1 - .75 * rn) * (1 - .6 * tight) * cl(sp / .9), a = t / st; let pit, up = 0; if (s < 0) { const a2 = cl((a - .58) / .42); pit = (a < .2 ? H * (1 - a / .2) : 0) - P * a2 * a2 * (1.6 - .6 * a2); } else { const e = cl(s / .62), e2 = cl((s - .45) / .5); pit = -P * (1 - e * e * (3 - 2 * e)) - .5 * P * Math.sin(Math.min(1, s * 2.4) * Math.PI) * (.5 + rn) + H * e2 * e2 * (3 - 2 * e2); up = (W.lift + W.liftRun * Math.min(sp, 4) * (1 - .5 * tight)) * (1 - .35 * lat) * 6.75 * s * (1 - s) * (1 - s); if (rn > 0) up *= 1 + .25 * rn; }
+      const ft = S[w + 7] += (pit - S[w + 7]) * (fresh ? 1 : E[45]), a3 = (S[w] - x) / size, b3 = (S[w + 1] - z) / size, lx = a3 * cs - b3 * sn, lz = a3 * sn + b3 * cs, ly = up / size + (slope ? cl(heightAt(S[w], S[w + 1], ar) - y, -.2, .2) : 0), e = r + k * 4; B[e] = lx; B[e + 1] = lz; B[e + 2] = ly; B[e + 3] = ft; yaws = yaws * 256 + Math.round((cl(near(S[w + 2] - yaw), -1, 1) / 2 + .5) * 255);
+      // 骨盆最高能到哪裡，膝蓋才不會拉直過頭：踩著的腳和快要落地的腳都算
+      const h2 = cl((s - .25) / .7), hold = s < 0 ? 1 : h2 * h2 * (3 - 2 * h2), foot = ah + ly + (ft < 0 ? -Math.sin(ft) * ball : Math.sin(ft) * heel), q1 = lx - (k ? -hx : hx) - hy * roll, q2 = lz - hy * lean + (ft < 0 ? (1 - Math.cos(ft)) * ball + Math.sin(-ft) * ah * .9 : 0), R = (l1 + l2) * (1.015 - .06 * rn), top = foot + Math.sqrt(Math.max(.02, R * R - q1 * q1 - q2 * q2)) - hy; hip = Math.min(hip, top + (1 - hold) * (.12 + .13 * rn)); if (s < 0) sw += k ? -1 : 1; }
+    const idle = 1 - act, tm = this.now, hb = this.hab[i * 3 + 2], bob = cl(hip > 5 ? 0 : hip, lean < .2 ? -.17 + .1 * rn : -.17, .03) - .006 - (p?.hard ? .05 : p?.press ? .03 : p?.dash ? .03 : 0); S[o + BOB] += (Math.min(bob, .012 + .03 * rn) - S[o + BOB]) * (fresh ? 1 : E[15]); S[o + SWAY] += (sw * W.sway * (act > .05 ? 1 - .6 * rn : 0) * (1 + .5 * tight) + idle * Math.sin(tm * (.38 + hb * .25) + hb * 40) * .018 - S[o + SWAY]) * (fresh ? 1 : E[7]);
+    const arm = Math.max(.0, act * this.hab[i * 3 + 1] * (1 - .8 * tight)) * (1 - rn) + rn * 1.95; B[r + 8] = S[o + BOB]; B[r + 9] = S[o + SWAY]; B[r + 10] = m.kind * 4 + cl(arm, 0, 2); B[r + 11] = yaws + Math.round((Math.sin(tm * (1.5 + hb * .7) + hb * 90) * .5 + .5) * 255) * 65536; this.used.add(m);
+    if (p) this.slot[i - this.n] = { B, r, x, y, z, cs, sn, size, tall };
+  }
+  /** 右手去握雨傘：直接看雨傘畫在哪裡，雨傘怎麼畫都跟得上 */
+  hands(umb) { const M = umb.instanceMatrix.array; this.slot.forEach((s, j) => { if (!s) return; const o = j * 16, r = s.r + 12, a = M[o + 12] - s.x, b = M[o + 13] - s.y, c = M[o + 14] - s.z, on = umb.visible && M[o] * M[o] + M[o + 2] * M[o + 2] > .01; s.B[r] = (a * s.cs - c * s.sn) / s.size; s.B[r + 1] = b / s.tall; s.B[r + 2] = (a * s.sn + c * s.cs) / s.size; s.B[r + 3] = on ? 1 : 0; }); for (const m of this.used) { m.gait.clearUpdateRanges(); m.gait.addUpdateRange(0, Math.max(1, m.count) * 16); m.gait.needsUpdate = true; } }
+}
