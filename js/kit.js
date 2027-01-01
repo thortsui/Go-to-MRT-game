@@ -9,7 +9,7 @@ export const KIT_V = {"arcade":"96a00351","exit":"8478951a"};
  * 各區的擺放：PLACE[區] = { 檔名: [[節點, x, z, 轉角, y, 選項], …] }，區域座標。
  * 選項 roof：天花，看全站時收起來。fade：擋到鏡頭會變透明，值是 (鏡頭 x, z, 玩家 x, z) => 要不要透明；同一個 group 名稱的一起變。
  */
-const LX = 41, RX = 47.5, MX = 44.25, HC = 4.6, over = z => (cx, cz) => cz > z - 1.2 && cz < z + 3.4; // 走廊左牆、右牆、中線、天花；懸吊物在鏡頭前面不遠就變透明
+const LX = 41, RX = 47.5, MX = 44.25, HC = 4.6, over = (z, far = 3.4) => (cx, cz) => cz > z - 1.2 && cz < z + far; // 走廊左牆、右牆、中線、天花；懸吊物在鏡頭前面不遠就變透明
 const ex = (n, x, z, rot = 0, y = 0, o) => [n, 39 + z, -x, 90 + rot, y, o], ug = (n, x, z, rot = 0, y = 0, o) => [n, 36.5 + x, 3.5 + z, rot, y, o], R = { roof: 1 }; // 出口：原點在門洞中心，朝東；地下：原點在通道起點中線
 const FRONT = { group: 'front', fade: (cx, cz, px) => px < 39.5 && cx > 38.6 }, POST = { fade: true }; // 進站後鏡頭還在外面時，門楣變透明；柱子擋在中間才變透明
 const shop = (k, z, s) => [ug('ex_shop_shutter_' + k, s * 3.5, z, s > 0 ? 270 : 90), ug('ex_shop_top', s * 3.5, z, s > 0 ? 270 : 90)], gold = (x, rot, ...L) => L.map(([z, w]) => ug('ex_wall_gold' + (w || ''), x, z, rot));
@@ -28,7 +28,7 @@ export const PLACE = { 2: { exit: [
   ...[24, 20].flatMap(z => [['ar_entry_glass', LX, z, 90], ['ar_entry_panel', RX, z, 270], ['ar_ceil_entry', MX, z, 0, 5.1, { roof: 1 }]]),
   ['ar_wall_stone', LX, 16, 90], ['ar_shop_door', LX, 12, 90], ['ar_shop_glass', LX, 8, 90], ['ar_column', LX, 6.4, 90], ['ar_wall_stone', RX, 16, 270], ['ar_shop_window', RX, 12, 270], ['ar_shop_window', RX, 8, 270], ['ar_column', RX, 10, 270],
   ['ar_ceil_start', MX, 16, 0, HC, { roof: 1 }], ['ar_ceil_b', MX, 12, 0, HC, { roof: 1 }], ['ar_ceil', MX, 8, 0, HC, { roof: 1 }], ['ar_beam', MX, 18, 0, HC, { roof: 1 }], ['ar_beam_out', MX, 6, 0, HC, { roof: 1 }], ['ar_edge_tall', RX, 18, 270], ['ar_edge_tall', LX, 18, 90], ['ar_blade_sign', LX, 14.2, 90, 2.75, { fade: over(14.2) }], ['ar_cctv', RX, 15.2, 270, 2.7],
-  ['ar_hang_sign', MX, 17.2, 0, HC, { fade: over(17.2) }], ...[13.2, 11.2, 9.2].map(z => ['ar_screen', MX, z, 0, HC, { fade: over(z) }]),
+  ['ar_hang_sign', MX, 17.2, 0, HC, { fade: over(17.2) }], ...[13.2, 11.2, 9.2].map(z => ['ar_screen', MX, z, 0, HC, { fade: over(z, 5.5) }]),
 ] } };
 
 const files = {}; // 同時要的只解一次，用完就放掉
