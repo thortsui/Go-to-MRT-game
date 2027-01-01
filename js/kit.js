@@ -4,7 +4,7 @@ import * as T from 'three';
 import { kit, own } from './mats.js';
 const BASE = new URL('../assets/', import.meta.url).href;
 /** 模型檔的版本（內容的前 8 碼），換檔時由 tools/kit_version.mjs 改 */
-export const KIT_V = {"arcade":"96a00351","exit":"cc49522e"};
+export const KIT_V = {"arcade":"96a00351","exit":"8478951a"};
 /**
  * 各區的擺放：PLACE[區] = { 檔名: [[節點, x, z, 轉角, y, 選項], …] }，區域座標。
  * 選項 roof：天花，看全站時收起來。fade：擋到鏡頭會變透明，值是 (鏡頭 x, z, 玩家 x, z) => 要不要透明；同一個 group 名稱的一起變。
