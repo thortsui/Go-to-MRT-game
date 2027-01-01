@@ -7,11 +7,13 @@ const BASE = new URL('../assets/', import.meta.url).href;
 export const KIT_V = {"arcade":"96a00351","exit":"8478951a"};
 /**
  * 各區的擺放：PLACE[區] = { 檔名: [[節點, x, z, 轉角, y, 選項], …] }，區域座標。
- * 選項 roof：天花，看全站時收起來。fade：擋到鏡頭會變透明，值是 (鏡頭 x, z, 玩家 x, z) => 要不要透明；同一個 group 名稱的一起變。
+ * 選項 roof：天花，看全站時收起來。fade：擋到鏡頭就淡出到完全不畫，值是 (鏡頭 x, z, 玩家 x, z, 現在藏著沒有) => 要不要藏；同一個 group 名稱的一起變。
  */
-const LX = 41, RX = 47.5, MX = 44.25, HC = 4.6, over = (z, far = 3.4) => (cx, cz) => cz > z - 1.2 && cz < z + far; // 走廊左牆、右牆、中線、天花；懸吊物在鏡頭前面不遠就變透明
+const LX = 41, RX = 47.5, MX = 44.25, HC = 4.6, over = (z, far = 3.4) => (cx, cz, px, pz, off) => cz > z - 1.2 - off * .4 && cz < z + far + off * .4; // 走廊左牆、右牆、中線、天花；懸吊物在鏡頭前面不遠就變透明
 const ex = (n, x, z, rot = 0, y = 0, o) => [n, 39 + z, -x, 90 + rot, y, o], ug = (n, x, z, rot = 0, y = 0, o) => [n, 36.5 + x, 3.5 + z, rot, y, o], R = { roof: 1 }; // 出口：原點在門洞中心，朝東；地下：原點在通道起點中線
-const FRONT = { group: 'front', fade: (cx, cz, px) => px < 39.5 && cx > 38.6 }, POST = { fade: true }; // 進站後鏡頭還在外面時，門楣變透明；柱子擋在中間才變透明
+/** 整組門楣要不要藏：鏡頭和玩家分別在門的兩邊，或鏡頭還在門楣的厚度裡。off 是現在藏著沒有（1／0），進出的界線差 0.5 公尺，在門口被推來推去才不會一直閃 */
+export const front = (cx, cz, px, pz, off) => px < 39.5 + off * .5 && cx > 37.6 || px > 38.6 - off * .5 && cx < 39.6;
+const FRONT = { group: 'front', fade: front }, POST = { fade: true }; // 柱子：擋在鏡頭和玩家中間才藏
 const shop = (k, z, s) => [ug('ex_shop_shutter_' + k, s * 3.5, z, s > 0 ? 270 : 90), ug('ex_shop_top', s * 3.5, z, s > 0 ? 270 : 90)], gold = (x, rot, ...L) => L.map(([z, w]) => ug('ex_wall_gold' + (w || ''), x, z, rot));
 export const PLACE = { 2: { exit: [
   ug('ex_ceil_gold', -1.5, -3.5, 0, 4.3, R), ug('ex_beam', 0, .13, 0, 4.3, R), ...[0, 1, 2, 3, 4, 5, 6].map(i => ug('ex_ceil_white', 0, 1.95 + i * 3.9, 0, 4.3, R)),
@@ -22,7 +24,7 @@ export const PLACE = { 2: { exit: [
   ug('ex_wall_grey', 3.5, -2, 270), ug('ex_door_dark', 3.46, -1.6, 270), ug('ex_wall_gold', 1.5, -7), ug('ex_wall_gold', -2.5, -7), ug('ex_wall_gold_w2', -5.5, -7), ug('ex_adframe_w', 1.4, -6.96, 0, 1.2), ug('ex_corner_in', 3.5, -7),
   ug('ex_wall_gold', 1.5, 27.3, 180), ug('ex_wall_gold_w2', -1.5, 27.3, 180), ug('ex_wall_gold_w1', -3, 27.3, 180), ug('ex_wall_gold_w2', -4.5, 0, 180), ug('ex_wall_gold_w1', -6, 0, 180), ug('ex_corner_out', -3.5, 0, 90),
 ] }, 3: { exit: [
-  ex('ex_portal_top', 0, 0, 0, 0, FRONT), ex('ex_emblem', -3.35, .402, 0, 4.34, FRONT), ex('ex_shutter_up', 0, 0, 0, 0, FRONT), ex('ex_column_granite', 0, 0, 0, 0, FRONT), ex('ex_megaphone', -1.9, .15, -24, 3.03, FRONT), ex('ex_cctv', -4.95, .4, 0, 3.5, FRONT), ex('ex_portal_side', 0, 0), ['ex_pillar_white', 39, 0, 90, 0, { ...POST, at: [39, -2.2] }],
+  ex('ex_portal_top', 0, 0, 0, 0, FRONT), ex('ex_emblem', -3.35, .402, 0, 4.34, FRONT), ex('ex_shutter_up', 0, 0, 0, 0, FRONT), ex('ex_column_granite', 0, 0), ex('ex_megaphone', -1.9, .15, -24, 3.03, FRONT), ex('ex_cctv', -4.95, .4, 0, 3.5, FRONT), ex('ex_portal_side', 0, 0, 0, 0, FRONT), ex('ex_pillar_white', 0, 0, 0, 0, FRONT),
   ex('ex_canopy', 0, 0, 0, 0, R), ex('ex_ceil_silver', 0, -4.5, 0, 4.4, R), ex('ex_column_gold', -3.6, -5.6, 0, 0, POST), ex('ex_column_gold', 3.6, -5.6, 0, 0, POST), ex('ex_lobby_back', 0, -8.98), ex('ex_panel_white', -4, -2.6, 90), ex('ex_panel_white', 4, -2.6, 270), ex('ex_panel_spark', -4, -7.6, 90), ex('ex_panel_spark', 4, -7.6, 270),
 ], arcade: [
   ...[24, 20].flatMap(z => [['ar_entry_glass', LX, z, 90], ['ar_entry_panel', RX, z, 270], ['ar_ceil_entry', MX, z, 0, 5.1, { roof: 1 }]]),
@@ -47,7 +49,7 @@ class Bag {
 export async function loadKit(gl, i, origin) {
   const need = Object.entries(PLACE[i] || {}); if (!need.length) return null; const src = await Promise.all(need.map(([n]) => open(gl, n))), solid = new Bag(), roof = new Bag(), fades = new Map();
   need.forEach(([file, list], k) => { const node = {}; src[k].scene.updateMatrixWorld(true); src[k].scene.traverse(o => { if (o.name) node[o.name] ??= o; });
-    for (const [id, x, z, rot = 0, y = 0, o] of list) { const n = node[id]; if (!n) { console.warn('模型組缺節點', file, id); continue; } const at = new T.Matrix4().compose(new T.Vector3(x, y, z), Q.setFromAxisAngle(Y, rot * Math.PI / 180), ONE); let bag = o?.roof ? roof : solid; if (o?.fade) { const key = o.group || id + x + ',' + z; if (!fades.has(key)) fades.set(key, { x: o.at?.[0] ?? x, z: o.at?.[1] ?? z, on: o.fade === true ? null : o.fade, bag: new Bag() }); bag = fades.get(key).bag; } n.traverse(c => { if (c.isMesh) bag.add(c, at); }); } });
-  const out = { solid: solid.build(), roof: roof.build(), fade: [] }, oz = origin[2]; for (const f of fades.values()) { const g = f.bag.build(true); out.solid.add(g); out.fade.push({ x: f.x, z: f.z + oz, r: .9, k: 1, list: g.children.map(m => m.material), on: f.on && ((cx, cz, px, pz) => f.on(cx, cz - oz, px, pz - oz)) }); }
+    for (const [id, x, z, rot = 0, y = 0, o] of list) { const n = node[id]; if (!n) { console.warn('模型組缺節點', file, id); continue; } const at = new T.Matrix4().compose(new T.Vector3(x, y, z), Q.setFromAxisAngle(Y, rot * Math.PI / 180), ONE); let bag = o?.roof ? roof : solid; if (o?.fade) { const key = o.group || id + x + ',' + z; if (!fades.has(key)) fades.set(key, { x, z, on: o.fade === true ? null : o.fade, bag: new Bag() }); bag = fades.get(key).bag; } n.traverse(c => { if (c.isMesh) bag.add(c, at); }); } });
+  const out = { solid: solid.build(), roof: roof.build(), fade: [] }, oz = origin[2]; for (const f of fades.values()) { const g = f.bag.build(true); out.solid.add(g); out.fade.push({ x: f.x, z: f.z + oz, r: .9, k: 1, obj: g, list: g.children.map(m => m.material), on: f.on && ((cx, cz, px, pz, off) => f.on(cx, cz - oz, px, pz - oz, off)) }); }
   return out;
 }

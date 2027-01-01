@@ -2,6 +2,7 @@
 // 只負責畫面；能不能走過去由 space.js 依走道外圍決定。
 import * as T from 'three';
 import { FACE } from './layout.js';
+import { front } from './kit.js';
 export const GOLD = { hi: '#dcb765', mid: '#c39745', lo: '#8f6a2e', lamp: '#ffdf9e', dot: '#ffd27a', leaf: '#33523a', leaf2: '#41633f', soil: '#4a3b2c', stone: '#a99b80' };
 const rnd = (a, b, c = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
 const ball = (g, x, y, z, r, color, sq = .8) => { const N = 8, M = 5, p = (i, j) => { const a = i / N * 6.2832, b = -1.5708 + j / M * 3.1416; return [x + Math.cos(b) * Math.sin(a) * r, y + Math.sin(b) * r * sq, z + Math.cos(b) * Math.cos(a) * r]; }; for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) g.quad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), color, 'wall', .8 + .3 * j / M + .08 * rnd(i, j, x)); };
@@ -18,7 +19,7 @@ function signText() {
   const m = new T.Mesh(b, new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); m.name = 'shell_sign'; return m;
 }
 /** 擋到鏡頭會變透明的自製網格，每筆 { x, z, r, g（Geo）, mesh, on(鏡頭 x, z, 玩家 x, z) }；模型的部分在 kit.js */
-export const pillars = (h, mk) => [{ x: FACE, z: 0, r: .9, g: mk(), mesh: signText(), on: (cx, cz, px) => px < FACE + .5 && cx > FACE - .4 }];
+export const pillars = (h, mk) => [{ x: FACE, z: 0, r: .9, g: mk(), mesh: signText(), on: front }];
 /** far：下側遠景（總覽時要藏起來）；g：固定外殼；r：天花；s：招牌 */
 export function plaza(Z, g, r, s, C, far) {
   const A = 41, B = 47.5, S0 = 6, S1 = Z.z1, fl = (n, x0, x1, z0, z1, o) => g.mq(n, [x0, 0, z1], [x1, 0, z1], [x1, 0, z0], [x0, 0, z0], o);
@@ -28,6 +29,7 @@ export function plaza(Z, g, r, s, C, far) {
   // ---- 3 號出口立面、雨遮、站內小廳也是模型；這裡只補轉角和街邊的深色石柱 ----
   const GR = (x0, x1, z0, z1, y1) => { const P = [[x0, z1, x1, z1], [x1, z1, x1, z0], [x1, z0, x0, z0], [x0, z0, x0, z1]]; for (const [a, b, c, d] of P) g.mq('granite', [a, 0, b], [c, 0, d], [c, y1, d], [a, y1, b]); }; GR(FACE - .1, A, 5.7, S0 + .05, 5.5); GR(B + .1, B + .8, 3.9, 4.6, 5.55); GR(B + .1, B + .8, -6.4, -5.7, 5.55);
   for (const z of [-4, 4]) { const q = z < 0 ? [30, z, FACE, z] : [FACE, z, 30, z]; g.mq('whiteWall', [q[0], 0, q[1]], [q[2], 0, q[3]], [q[2], Z.h, q[3]], [q[0], Z.h, q[1]]); }
+  for (const [a, b] of [[S0, 3.98], [-3.98, -5.6]]) g.mq('granite', [FACE - .5, 0, a], [FACE - .5, 0, b], [FACE - .5, 5.5, b], [FACE - .5, 5.5, a]); // 門楣藏起來時，門洞兩旁不會看到後面的手扶梯井
   // ---- 街道：右邊和前方是馬路，遠處樓群和路樹 ----
   const street = '#2c2f35', walk = '#57534c'; g.floor(28, B + 6, -10, -5.5, -.006, walk, 2).floor(B, B + 6, -5.5, 16, -.006, walk, 2); g.box(4, 76, -.4, -.03, -60, -10, street, 'wall').box(B + 6, 76, -.4, -.035, -10, 22, street, 'wall'); for (let x = 8; x < 74; x += 5) g.box(x, x + 2.4, -.03, -.022, -19.1, -18.95, '#b9b6ab', 'wall'); g.box(20, 76, -.03, .1, -10.2, -10, '#8b877e', 'wall').box(B + 5.8, B + 6, -.03, .1, -10, 22, '#8b877e', 'wall');
   towers(g, 12, 7, -30, 1, 3, 24); for (const [x, z, k] of [[41, -8.6, 1], [49.5, -8.6, 2], [B + 4.4, -2, 3], [B + 4.4, 5, 4]]) tree(g, x, z, k);

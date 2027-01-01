@@ -142,7 +142,7 @@ export function zoneShell(Z, i, mats) {
   if (i === 2) for (const [x, z, d] of [[34, 0, 270], [36.5, 6, 180], [36.5, 17, 180], [37.8, 28, 270]]) s.ground('月台', x, .016, z, d);
   if (i === 3) { plaza(Z, g, r, s, C, far); for (const [x, z, d] of [[44.25, 7.5, 0], [40.4, 0, 90], [34.6, 0, 90]]) s.ground('月台', x, .016, z, d); }
   const solid = g.build(mats, s); solid.add(bake(Z.panels));
-  const fade = i === 3 ? pillars(h, () => new Geo()).map(({ x, z, r: rad, g: q, mesh, on }) => { const grp = q.build(mats), oz = Z.origin[2]; if (mesh) grp.add(mesh); const list = grp.children.map(m => { if (m === mesh) m.material.transparent = true; else { m.material = own(m.material); m.userData.own = true; } m.renderOrder = m === mesh ? 0 : -1; return m.material; }); solid.add(grp); return { x, z: z + oz, r: rad, on: on && ((cx, cz, px, pz) => on(cx, cz - oz, px, pz - oz)), k: 1, list }; }) : [];
+  const fade = i === 3 ? pillars(h, () => new Geo()).map(({ x, z, r: rad, g: q, mesh, on }) => { const grp = q.build(mats), oz = Z.origin[2]; if (mesh) grp.add(mesh); const list = grp.children.map(m => { if (m === mesh) m.material.transparent = true; else { m.material = own(m.material); m.userData.own = true; } m.renderOrder = m === mesh ? 0 : -1; return m.material; }); solid.add(grp); return { x, z: z + oz, r: rad, on: on && ((cx, cz, px, pz, off) => on(cx, cz - oz, px, pz - oz, off)), k: 1, obj: grp, list }; }) : [];
   return { solid, fade, roof: r.build(mats), far: far.build(mats), signs: s.list };
 }
 
