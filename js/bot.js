@@ -10,7 +10,7 @@ export class Bot {
   /** 某個方向上，傘放進去離兩邊的人多近（公尺）：越大代表縫越寬，接近 0 是正對著人 */
   slit(sim, i, ux, uz) { const x = sim.x[i], z = sim.z[i]; let d = 1; sim.near(x + ux * .7, z + uz * .7, 1, j => { if (j === i) return; const a = sim.x[j] - x, b = sim.z[j] - z, f = a * ux + b * uz; if (f > .15 && f < 1.35) d = Math.min(d, Math.abs(a * uz - b * ux)); }); return sim.nav.ok(x + ux * .5, z + uz * .5) ? d : 0; }
   /** 用傘：走的方向有縫就往前戳；正對著人就往旁邊揮一下，把他帶開 */
-  stick(sim, i) { if (!this.rod) return {}; const s = this.slit(sim, i, this.ax, this.az); if (this.hold > 0) this.hold--; else if (s < ROD.miss * 1.6) { this.hold = 12; this.to = this.rnd() < .5 ? -1 : 1; } return this.hold > 0 ? { rx: this.to, rz: 0 } : { rx: 0, rz: 1 }; }
+  stick(sim, i) { if (!this.rod) return {}; const s = this.slit(sim, i, this.ax, this.az); if (this.hold > 0) this.hold--; else if (s < ROD.miss * 1.6) { this.hold = 12; this.to = this.rnd() < .5 ? -1 : 1; } return this.n % 15 > 9 ? {} /* 收回來再打下一下 */ : this.hold > 0 ? { rx: this.to, rz: 0 } : { rx: 0, rz: 1 }; }
   think(sim) {
     const p = sim.P[this.k], i = p.i, R = this.rnd; if (p.done) return { mx: 0, mz: 0 }; let push = false;
     if (this.n++ % 5 === 0) {

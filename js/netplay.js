@@ -31,7 +31,9 @@ export class HostOnline extends HostSession {
   }
   put(p, b) { p.bytes = (p.bytes || 0) + b.byteLength; p.packs = (p.packs || 0) + 1; p.link.send(b, true); }
   /** 大家都要看到的事；撞到、戳到、沒力這些只有本人看得到，訪客自己會算 */
-  tell(ev) { const l = ev.filter(e => e.e === 'push' || e.e === 'hit' || e.e === 'board'); if (l.length) { const s = JSON.stringify({ k: 'ev', l }); for (const p of this.peers.values()) if (p.up) p.link.send(s); } }
+  tell(ev) { const l = ev.filter(e => e.e === 'push' || e.e === 'hit' || e.e === 'board'); if (l.length) { const s = JSON.stringify({ k: 'ev', l }); for (const p of this.peers.values()) if (p.up) p.link.send(s); }
+    // 路人嚇到：只送給附近的人，[路人, 程度, 方向, 誰打的] 連著排
+    const sc = ev.filter(e => e.e === 'scare'), S = this.sim; if (sc.length) for (const [k, p] of this.peers) { if (!p.up) continue; const i = S.P[k].i, o = []; for (const e of sc) if (e.k !== k && o.length < 96 && Math.hypot(S.x[e.i] - S.x[i], S.z[e.i] - S.z[i]) < 14) o.push(e.i, Math.round(e.v * 100), Math.round(Math.atan2(e.x, e.z) * 40.7437), e.k); if (o.length) p.link.send(JSON.stringify({ k: 'sc', l: o })); } }
   take(k, b) { const p = this.peers.get(k), i = p && readInput(b); if (!i) return; if (p.inAt && (i.seq - p.seq & 65535) > 32768) return; const n = p.inAt ? i.push - p.push & 255 : 0; p.push = i.push; p.seq = i.seq; p.inAt = clock(); p.tick = this.sim.tick; this.sim.input(k, { ...i, push: n > 0 && this.sim.tick > 0 }); }
   /** 有人斷線：改由電腦接手，這一局照樣打完 */
   leave(k) { this.peers.delete(k); if (!this.bots[k]) this.bots[k] = new Bot(k, 'both', .7, this.sim.rnd); }
@@ -54,7 +56,7 @@ export class GuestSession {
   state(s) {
     if (!s) return; const last = this.tl.last; this.tl.push(s, clock()); if (last && s.w < last.w) return; const S = this.sim, q = s.P[this.me], p = S.P[this.me]; s.P.forEach((v, k) => { const o = S.P[k]; o.done = v.done; o.rank = v.rank; if (k !== this.me) o.left = v.left; }); if (s.age === 255 || s.age > 90) return;
     // 房主算的位置，和我當時預測的位置差多少；差太多直接移過去，其他的之後慢慢補
-    const h = Math.min(this.seq - 1, this.seq - (this.seq - s.ack & 65535) + s.age - 1); /* 房主可能比我多算一步，那一步我還沒有紀錄 */ if (h < 0 || this.seq - h > 500) return; const ex = q.x - this.hx[h & 511] - this.cx, ez = q.z - this.hz[h & 511] - this.cz; this.err = Math.hypot(ex, ez); this.ex = ex; this.ez = ez; if (this.err > 2.5) { this.shift(ex, ez); this.px = S.x[p.i]; this.pz = S.z[p.i]; this.ex = this.ez = 0; } const d = turn(q.ra - q.yaw - p.rb); if (Math.abs(d) > .2) p.rb += d * .3; /* 傘被卡住的程度以房主為準 */
+    const h = Math.min(this.seq - 1, this.seq - (this.seq - s.ack & 65535) + s.age - 1); /* 房主可能比我多算一步，那一步我還沒有紀錄 */ if (h < 0 || this.seq - h > 500) return; const ex = q.x - this.hx[h & 511] - this.cx, ez = q.z - this.hz[h & 511] - this.cz; this.err = Math.hypot(ex, ez); this.ex = ex; this.ez = ez; if (this.err > 2.5) { this.shift(ex, ez); this.px = S.x[p.i]; this.pz = S.z[p.i]; this.ex = this.ez = 0; } const d = turn(q.ra - p.ra); if (Math.abs(d) > .2) p.ra += d * .3; /* 傘被卡住的程度以房主為準 */
   }
   shift(a, b) { const S = this.sim, i = S.P[this.me].i; S.x[i] += a; S.z[i] += b; this.cx += a; this.cz += b; }
   crowd(b) {
@@ -62,6 +64,7 @@ export class GuestSession {
     readCrowd(b, S.n, (i, x, z, yaw, f) => { if (w <= this.w[i]) return; const gap = this.w[i] < 0 ? .1 : Math.max(.08, Math.min(.6, (w - this.w[i]) / 1000)), dx = x - B.x[i], dz = z - B.z[i], d = Math.hypot(dx, dz), jump = d > 3; this.w[i] = w; this.seen[i] = now; this.fx[i] = jump ? x : B.x[i]; this.fz[i] = jump ? z : B.z[i]; this.tx[i] = x; this.tz[i] = z; this.at[i] = now; this.du[i] = gap * 1150; this.ty[i] = yaw; B.sp[i] = jump ? 0 : Math.min(2, d / gap); B.fl[i] = f; S.hd[i] = f & 1 ? .1 : 0; S.fl[i] = f & 2 ? .5 : 0; S.su[i] = f & 4 ? 1 : 0; S.px[i] = S.pz[i] = 0; });
   }
   event(m) { if (m.k === 'ev' && Array.isArray(m.l)) for (const e of m.l.slice(0, 40)) { const n = this.players.length; if (!e || !(e.k >= 0 && e.k < n) || !['push', 'hit', 'board'].includes(e.e) || e.e === 'push' && e.k === this.me || e.e === 'hit' && !(e.by >= 0 && e.by < n)) continue; if (e.e === 'hit' && e.k === this.me) { const p = this.sim.P[this.me]; p.stag = PUSH.stagger; p.dash = 0; } this.pend.push({ e: e.e, k: e.k | 0, by: e.by | 0, rank: num(e.rank), x: num(e.x), z: num(e.z) }); }
+    if (m.k === 'sc' && Array.isArray(m.l)) for (let q = 0; q + 3 < m.l.length && q < 96; q += 4) { const i = m.l[q], a = num(m.l[q + 2]) / 40.7437; if (Number.isInteger(i) && i >= 0 && i < this.sim.n && this.pend.length < 200) this.pend.push({ e: 'scare', i, k: m.l[q + 3] | 0, v: Math.max(0, Math.min(1, num(m.l[q + 1]) / 100)), x: Math.sin(a), z: Math.cos(a) }); }
     if (m.k === 'end' && Array.isArray(m.r) && m.r.length === this.players.length) { this.sim.P.forEach((p, k) => { const r = m.r[k] || []; p.done = num(r[0]); p.left = num(r[1]); p.rank = num(r[2]); p.shoves = num(r[3]); p.rodT = num(r[4]); }); this.sim.over = true; } }
   advance(dt) {
     this.events.length = 0; this.events.push(...this.pend.splice(0)); const S = this.sim, B = this.b, n = S.n, now = clock(), i0 = S.P[this.me].i, g = this.g; if (S.over) return;
