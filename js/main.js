@@ -1,6 +1,6 @@
 // 遊戲主程式：選單、鏡頭、HUD。規則在 sim.js，一局的管理在 session.js。
 import * as T from 'three';
-import { ZONES } from './layout.js';
+import { ZONES, STAIR, LIFT, BOOTH } from './layout.js';
 import { World } from './world.js';
 import { Night } from './night.js';
 import { Input } from './input.js';
@@ -18,7 +18,7 @@ const coarse = matchMedia('(pointer:coarse)').matches; body.classList.toggle('to
 const renderer = new T.WebGLRenderer({ canvas: $('#view'), antialias: devicePixelRatio < 2, powerPreference: 'high-performance' }); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .1, 120), hemi = new T.HemisphereLight('#fff6e8', '#d8cdbb', 2.2), sun = new T.DirectionalLight('#fff0d8', 1.5); scene.add(hemi, sun, sun.target); const NIGHT = new T.Color('#131a2c'), DARK = new T.Color('#2b2a28'); scene.background = NIGHT;
 const world = new World(renderer, scene, cam), crowd = new CrowdView(scene); world.game = true; world.roofless = true;
-const G = { state: 'load', ses: null, yaw: -Math.PI / 2, pitch: 0, idle: 9, eye: new T.Vector3(), look: new T.Vector3(), dist: 5.2, count: 0, wait: false, q: -1, lv: coarse ? 1 : 2, skin: (parseInt(store.get('mrtSkin')) || 0) & 3, mode: 'solo', me: 0, opt: {}, fps: 60, slow: 0 };
+const G = { state: 'load', ses: null, yaw: 0, pitch: 0, idle: 9, eye: new T.Vector3(), look: new T.Vector3(), dist: 5.2, count: 0, wait: false, q: -1, lv: coarse ? 1 : 2, skin: (parseInt(store.get('mrtSkin')) || 0) & 3, mode: 'solo', me: 0, opt: {}, fps: 60, slow: 0 };
 const still = matchMedia('(prefers-reduced-motion:reduce)'), push = { el: $('#bpush'), key: 'KeyK', onDown: () => { if (G.state === 'play' && !G.count) G.push = true; } };
 const input = new Input({ zone: $('#stickzone'), stick: $('#stick'), look: $('#look'), buttons: [push], rod: { el: $('#bumb'), keys: { KeyJ: [-1, 0], KeyL: [1, 0], KeyI: [0, 1] } }, onLook: (dx, dy) => { const k = 3.4 / Math.min(innerWidth, 900); G.yaw -= dx * k; G.pitch = Math.max(-.35, Math.min(.5, G.pitch + dy * k * .6)); G.idle = 0; } });
 
@@ -62,7 +62,7 @@ function home() { if (G.ses?.live && G.state !== 'over') online?.leave(); G.tok 
 async function begin(mode = G.mode, opt = mode === G.mode ? G.opt : {}) {
   G.mode = mode; G.opt = opt; G.me = opt.me || 0; G.skin %= skins(); G.ticket = mode === 'solo' ? board.open() : null; /* 開局先領票，領不到照樣能玩 */ wake(); const tok = G.tok = {}; G.state = 'load'; G.ses = null; crowd.clear(); G.lab = []; $('#labels').replaceChildren(); $('#say').textContent = ''; $('#count').textContent = ''; $('#pause').hidden = $('#result').hidden = true; show(null); input.reset(); for (const z of [0, 1]) world.unload(z); const p = () => busy('車站準備中', Math.min(1, (world.zones[3].p + world.zones[2].p) / 2)); p(); const t = setInterval(p, 100); await Promise.all([need(3), need(2)]); clearInterval(t); if (G.tok !== tok) return;
   const s = G.ses = opt.make ? opt.make(nav) : new HostSession(nav, { name: myName(), skin: G.skin, skins: skins(), bots: mode === 'solo' ? 0 : opt.bots ?? GAME.players - 1, ...(window.mrtOpt || {}) }); crowd.umb.visible = true; crowd.start(s.b, s.players); $('#labels').replaceChildren(...s.players.map((q, k) => { const b = document.createElement('b'); b.textContent = q.name; b.style.boxShadow = `inset 4px 0 ${COLORS[k]}`; b.style.paddingLeft = '10px'; b.hidden = true; return b; })); G.lab = [...$('#labels').children];
-  G.yaw = -Math.PI / 2; G.pitch = 0; G.dist = 5.2; G.snap = true; G.count = GAME.count + .01; G.num = 0; G.push = false; G.wait = false; G.endT = 0; G.tick = 0; body.classList.toggle('solo', mode === 'solo'); $('#hud').hidden = $('#bpause').hidden = false; body.classList.remove('late'); say(mode === 'solo' && local.best ? `目標：比 ${sec(local.best)} 更快！` : '01:00 前走進車廂！', 3.2); busy(null); G.state = 'play'; G.rects = null;
+  G.yaw = 0; G.pitch = 0; G.dist = 5.2; G.snap = true; G.count = GAME.count + .01; G.num = 0; G.push = false; G.wait = false; G.endT = 0; G.tick = 0; body.classList.toggle('solo', mode === 'solo'); $('#hud').hidden = $('#bpause').hidden = false; body.classList.remove('late'); say(mode === 'solo' && local.best ? `目標：比 ${sec(local.best)} 更快！` : '01:00 前走進車廂！', 3.2); busy(null); G.state = 'play'; G.rects = null;
 }
 /** 單人模式結算：本次、最佳、差多少，再送上網路排行榜 */
 function soloResult(me) {
@@ -81,7 +81,7 @@ function finish() {
   $('#rows').replaceChildren(...L.map((q, i) => { const li = document.createElement('li'), a = document.createElement('span'), c = document.createElement('i'), n = document.createElement('span'), r = document.createElement('span'); a.textContent = q.p.done ? `${i + 1}` : '沒上'; c.style.background = COLORS[q.k]; n.textContent = s.players[q.k].name; r.textContent = q.p.done ? `${clockText(q.p.done)}　${q.p.done.toFixed(1)} 秒` : `差 ${Math.ceil(q.p.left)} 公尺`; li.append(a, c, n, r); if (q.k === G.me) li.className = 'me'; return li; })); $('#result').hidden = false; $('#result').scrollTop = 0; me.done ? 0 : play.miss();
 }
 /** 鏡頭要留在同一個空間裡：從人往後找，碰到牆就停 */
-function inside(x, z, a) { if (a > 3) { const g = WG[a - 4]; if (z < g.a && z > g.b) return x > g.lx + .3 && x < g.rx - .3; return x > g.L + .3 && x < g.R - .3 && z > g.zh - 2.7 && z < g.zl + 2.7; } const Z = ZONES[a], dz = z - Z.origin[2], h = [2.3, 5.8, 2.35, 9.6][a]; return x > Z.x0 + .3 && x < Z.x1 - .3 && dz > -h && dz < (a ? h : 4.7) && (a !== 3 || dz < 5.8); }
+function inside(x, z, a) { if (a > 3) { const g = WG[a - 4]; if (z < g.a && z > g.b) return x > g.lx + .3 && x < g.rx - .3; return x > g.L + .3 && x < g.R - .3 && z > g.zh - 2.7 && z < g.zl + 2.7; } const Z = ZONES[a], dz = z - Z.origin[2], m = Z.cam ? 0 : .3, near = ([p, q, c, d]) => x > p - .3 && x < q + .3 && dz > c - .3 && dz < d + .3; if (a === 0 && near(STAIR) || a === 1 && (near(LIFT) || near(BOOTH))) return false; return (Z.cam || Z.rects).some(r => x > r[0] + m && x < r[1] - m && dz > r[2] + m && dz < r[3] - m); }
 const F = new T.Vector3(), V = new T.Vector3();
 function camera(dt, x, y, z) {
   const a = areaOf(x, z), s = Math.sin(G.yaw), c = Math.cos(G.yaw); let d = 0; while (d < 5.2 && inside(x + s * (d + .2), z + c * (d + .2), a)) d += .2; d = Math.max(.7, d); G.dist += (d - G.dist) * (G.snap ? 1 : Math.min(1, dt * (d < G.dist ? 12 : 3.5)));
@@ -114,7 +114,7 @@ function frame(now) {
   if (G.state === 'play' || G.state === 'pause' && G.ses?.live) play1(dt, real); /* 連線時暫停只是打開選單，時間照走 */ if (!G.ses) return; const v = G.ses.view(), { a, b, k } = v, i = b.P[G.me].i, dx = b.x[i] - a.x[i], dz = b.z[i] - a.z[i], x = a.x[i] + dx * k, z = a.z[i] + dz * k, ar = areaOf(x, z), y = heightAt(x, z, ar);
   G.area = ar; camera(dt, x, y, z); const p = { x, y, z }; world.update(dt, ar < 4 ? { t: 'zone', i: ar } : { t: 'well', i: ar - 4 }, p); for (const w of world.wells) w.roof.visible = false;
   const see = new Set([ar]); if (ar > 3) for (const d of world.wells[ar - 4].doors) { if (d.k > .01) see.add(d.zone); } else world.wells.forEach((w, q) => { if (w.doors.some(d => d.zone === ar && d.k > .01)) see.add(q + 4); });
-  const c = nav.cell(x, z), dir = { x: nav.down.dx[c], z: nav.down.dz[c] }; crowd.draw(v, G.state === 'pause' ? 0 : dt, G.me, see, cam.position, F, dir.x || dir.z ? dir : null); scene.background = ar === 3 ? NIGHT : DARK; hemi.color.set(ar === 3 ? '#ffeccb' : '#fff6e8'); hemi.groundColor.set(ar === 3 ? '#c9ab78' : '#d8cdbb'); sun.position.set(x + 5, y + 14, z + 8); sun.target.position.set(x, y, z);
+  const c = nav.cell(x, z), dir = { x: nav.down.dx[c], z: nav.down.dz[c] }; crowd.draw(v, G.state === 'pause' ? 0 : dt, G.me, see, cam.position, F, dir.x || dir.z ? dir : null); scene.background = ar === 3 ? NIGHT : DARK; hemi.intensity = ar === 3 || ar === 2 ? 1.7 : 2.2; hemi.color.set(ar === 3 ? '#ffeccb' : '#fff6e8'); hemi.groundColor.set(ar === 3 ? '#c9ab78' : '#d8cdbb'); sun.position.set(x + 5, y + 14, z + 8); sun.target.position.set(x, y, z);
   renderer.render(scene, cam); const I = renderer.info.render; G.calls = I.calls; G.tris = I.triangles; if (G.state !== 'play') return; if (n++ % 2 === 0) labels(b); if (n % 6 === 0) hudText(b); if (G.mode === 'solo' && n % 2 === 0) $('#far').lastElementChild.textContent = `用時 ${(b.P[G.me].done || b.t).toFixed(2)} 秒`;
   // 自動畫質：連續 3 秒太慢就降一級
   if (G.q < 0 && !G.count) { G.slow = G.fps < 40 ? G.slow + dt : 0; if (G.slow > 3 && G.lv > 0) { G.lv--; G.slow = 0; G.fps = 60; setQ(-1); } }

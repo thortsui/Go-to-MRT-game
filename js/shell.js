@@ -1,12 +1,13 @@
 // 用程式做的外殼：地板、磁磚牆、天花、招牌、手扶梯井。顏色照模型庫的車站模組配。
 import * as T from 'three';
-import { NICHE, PF, HALF, SHUT } from './layout.js';
-import { DOOR, SHAFT, COLS, profile, wellGeo, wellHits } from './space.js';
+import { PF, SHUT, GATES, BOOTH, VOID, LIFT, STAIR } from './layout.js';
+import { DOOR, SHAFT, profile, wellGeo, wellHits, outline, doorsOf } from './space.js';
 import { plaza, GOLD } from './plaza.js';
+import { mat, panel, PANEL_KINDS } from './mats.js';
 export { DOOR, SHAFT, profile };
 export const C = { cream: '#e9dfc9', cream2: '#ddd0b5', grout: '#b9ab8f', teal: '#2f7a68', dark: '#40464a', ceil: '#ece6d8', ceil2: '#c9c0ae', floor: '#ddd3bf', floorG: '#a89d86', navy: '#2c4a66', org: '#d9762f', yel: '#e0ae3a', steel: '#8d959a', black: '#1b1e21', white: '#f3efe2' };
 /** 每區的色系（依 D→C→B→A 的實景對照，見 工作日誌/2027-01-01_實景配色.md）。wall 是磁磚、band 是飾帶 */
-const gold = { cream: '#d4a954', cream2: '#bd9346', grout: '#9a7433', teal: '#1f5c9c', navy: '#1d4f8a', floor: '#aeaba5', big: true, floorG: '#7f7d78' };
+const gold = { cream: '#cf9636', cream2: '#b27f2c', grout: '#9a8a72', teal: '#1f5c9c', navy: '#1d4f8a', floor: '#a3a39d', big: true, floorG: '#7f7d78' };
 export const PAL = [gold, gold, { ...gold, cream: '#d6b263', cream2: '#c2a056', grout: '#b08d48', teal: '#2b2d31', navy: '#1c1e22', floor: '#b9b5ac', floorG: '#8b877f' }, { ...gold, cream: '#d2a850', floor: '#b7a684', floorG: '#8d7c5b' }];
 const PAL_WELL = [gold, gold, { ...gold, cream: '#d3d0c8', cream2: '#bcb9b0', grout: '#a9a69d', teal: '#c39745', big: false }];
 const use = p => Object.assign(C, p);
@@ -26,6 +27,12 @@ export class Geo {
     this.quad(v(x0, y0, z1), v(x1, y0, z1), v(x1, y1, z1), v(x0, y1, z1), color, mat).quad(v(x1, y0, z0), v(x0, y0, z0), v(x0, y1, z0), v(x1, y1, z0), color, mat).quad(v(x1, y0, z1), v(x1, y0, z0), v(x1, y1, z0), v(x1, y1, z1), color, mat, .94)
       .quad(v(x0, y0, z0), v(x0, y0, z1), v(x0, y1, z1), v(x0, y1, z0), color, mat, .94).quad(v(x0, y1, z1), v(x1, y1, z1), v(x1, y1, z0), v(x0, y1, z0), color, mat, 1.05); return this.quad(v(x0, y0, z0), v(x1, y0, z0), v(x1, y0, z1), v(x0, y0, z1), color, mat, .75);
   }
+  /** 用材質庫（js/mats.js）的材質畫一面；opt 是 mat() 的選項，不套頂點顏色 */
+  mq(name, a, b, c, d, opt = '') { return this.quad(a, b, c, d, '#ffffff', '@' + name + '|' + opt); }
+  /** 材質庫的方塊（四面加頂） */
+  mbox(name, x0, x1, y0, y1, z0, z1) { return this.mq(name, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]).mq(name, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]).mq(name, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]).mq(name, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]).mq(name, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]); }
+  /** 整面牆（由 A 走向 B，正面在右手邊）。holes：[起, 迄, 洞頂高]，洞頂到 h 就是整段不畫 */
+  face(name, [ax, az, bx, bz], h, { holes = [], y = 0, off = 0 } = {}) { const L = Math.hypot(bx - ax, bz - az), P = (u, v) => [ax + (bx - ax) * u / L - (bz - az) / L * off, v, az + (bz - az) * u / L + (bx - ax) / L * off], put = (a, b, v) => { if (b - a > .01 && h - v > .01) this.mq(name, P(a, v), P(b, v), P(b, h), P(a, h)); }; let u = 0; for (const [a, b, t] of [...holes].sort((p, q) => p[0] - q[0])) { put(u, a, y); put(Math.max(a, u), b, Math.max(y, t)); u = Math.max(u, b); } put(u, L, y); return this; }
   /** 1 公尺方磚地板 */
   floor(x0, x1, z0, z1, y = 0, tone = C.floor, size = 1) {
     this.quad([x0, y - .012, z1], [x1, y - .012, z1], [x1, y - .012, z0], [x0, y - .012, z0], C.floorG); const g = .012, base = new T.Color(tone);
@@ -51,7 +58,7 @@ export class Geo {
   }
   lampBox(x0, x1, z0, z1, y) { this.box(x0 - .04, x1 + .04, y - .05, y, z0 - .04, z1 + .04, C.steel); this.quad([x0, y - .055, z0], [x1, y - .055, z0], [x1, y - .055, z1], [x0, y - .055, z1], '#fff3d6', 'lamp'); }
   cyl(x, z, r, y0, y1, color, mat = 'wall', n = 20) { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, p = (t, y) => [x + Math.sin(t) * r, y, z + Math.cos(t) * r]; this.quad(p(a, y0), p(b, y0), p(b, y1), p(a, y1), color, mat); const N = this.m[mat].n; [a, b, b, a].forEach((t, k) => N.splice(N.length - 12 + k * 3, 3, Math.sin(t), 0, Math.cos(t))); } return this; }
-  build(mats, sign) { const g = new T.Group(); for (const k in this.m) { const q = this.m[k], b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(q.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(q.n, 3)); b.setAttribute('uv', new T.Float32BufferAttribute(q.u, 2)); b.setAttribute('color', new T.Float32BufferAttribute(q.c, 3)); b.setIndex(q.i); const m = new T.Mesh(b, mats[k]); m.name = 'shell_' + k; g.add(m); } if (sign) g.add(sign.build()); return g; }
+  build(mats, sign) { const g = new T.Group(); for (const k in this.m) { const q = this.m[k], b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(q.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(q.n, 3)); b.setAttribute('uv', new T.Float32BufferAttribute(q.u, 2)); b.setAttribute('color', new T.Float32BufferAttribute(q.c, 3)); b.setIndex(q.i); const [nm, op] = k.slice(1).split('|'), m = new T.Mesh(b, k[0] === '@' ? mat(nm, op ? { [op === 'u' ? 'geoUV' : 'lamp']: op === 'u' || op } : {}) : mats[k]); m.name = 'shell_' + k; g.add(m); } if (sign) g.add(sign.build()); return g; }
 }
 
 const FONT = '"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
@@ -65,67 +72,74 @@ export class Signs {
   /** 地面箭頭：平貼地板，不會和任何吊牌互相遮住。dir 是箭頭指的方向（0 北、90 西、180 南、270 東） */
   ground(t, x, y, z, dir, w = 2.4, h = 1.2) { const uv = this.slot(300, 150, 'ground' + t, (g, W, H) => { g.fillStyle = C.navy; g.fillRect(-2, -2, W + 4, H + 4); g.strokeStyle = C.white; g.lineWidth = 5; g.strokeRect(6, 6, W - 12, H - 12); g.fillStyle = C.white; g.beginPath(); g.moveTo(W / 2, 16); g.lineTo(W / 2 + 34, 54); g.lineTo(W / 2 + 12, 54); g.lineTo(W / 2 + 12, 76); g.lineTo(W / 2 - 12, 76); g.lineTo(W / 2 - 12, 54); g.lineTo(W / 2 - 34, 54); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 50px ${FONT}`; g.fillText(t, W / 2, H * .74); });
     const a = dir * Math.PI / 180, X = [Math.cos(a), -Math.sin(a)], U = [-Math.sin(a), -Math.cos(a)], o = this.p.length / 3; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { this.p.push(x + X[0] * sx * w / 2 + U[0] * sy * h / 2, y, z + X[1] * sx * w / 2 + U[1] * sy * h / 2); this.n.push(0, 1, 0); this.u.push(sx < 0 ? uv[0] : uv[2], sy < 0 ? uv[1] : uv[3]); } this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); }
-  poster(k, at, w, h, rot, tilt) { const D = [['#2c5d7c', '海風慢車', '週末出發'], ['#c8673a', '熱湯麵節', '暖暖一碗'], ['#3f7a5c', '綠手指市集', '帶盆花回家'], ['#7b5a8c', '夜光音樂會', '在月台唱歌'], ['#c79a35', '讀書週', '等車讀一頁'], ['#35606b', '靠右站穩', '緊握扶手']][k % 6];
-    const uv = this.slot(170, 250, 'poster' + k % 6, (g, W, H) => { g.fillStyle = D[0]; g.fillRect(-2, -2, W + 4, H + 4); g.fillStyle = 'rgba(243,239,226,.92)'; g.beginPath(); g.arc(W / 2, H * .38, W * .3, 0, 7); g.fill(); g.fillStyle = D[0]; g.strokeStyle = D[0]; g.lineWidth = 7; g.lineCap = 'round'; const x = W / 2, y = H * .38, q = k % 6; g.beginPath();
-      if (q === 0) { g.ellipse(x - 4, y + 4, 34, 20, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(x + 26, y); g.lineTo(x + 44, y - 20); g.lineTo(x + 40, y + 14); g.fill(); } else if (q === 1) { g.arc(x, y, 32, 0, Math.PI); g.fill(); for (const d of [-14, 0, 14]) { g.beginPath(); g.moveTo(x + d, y - 12); g.quadraticCurveTo(x + d + 8, y - 22, x + d, y - 34); g.stroke(); } } else if (q === 2) { g.moveTo(x, y + 34); g.lineTo(x, y - 6); g.stroke(); g.beginPath(); g.ellipse(x - 16, y - 12, 18, 9, .6, 0, 7); g.ellipse(x + 16, y - 20, 18, 9, -.6, 0, 7); g.fill(); } else if (q === 3) { g.ellipse(x - 12, y + 22, 12, 9, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(x - 2, y + 20); g.lineTo(x - 2, y - 28); g.lineTo(x + 22, y - 18); g.stroke(); } else if (q === 4) { g.rect(x - 36, y - 20, 33, 42); g.rect(x + 3, y - 20, 33, 42); g.fill(); } else { g.moveTo(x - 34, y + 24); g.lineTo(x - 10, y + 24); g.lineTo(x - 10, y); g.lineTo(x + 14, y); g.lineTo(x + 14, y - 24); g.lineTo(x + 36, y - 24); g.stroke(); }
-      g.fillStyle = C.white; g.textAlign = 'center'; g.font = `700 29px ${FONT}`; g.fillText(D[1], W / 2, H * .78); g.font = `500 17px ${FONT}`; g.fillText(D[2], W / 2, H * .9); }); this.put(uv, at, w, h, rot, tilt); }
+  /** 空白廣告框：只留燈箱和框，不放內容 */
+  poster(k, at, w, h, rot, tilt) { const uv = this.slot(170, 250, 'blank', (g, W, H) => { g.fillStyle = '#85898c'; g.fillRect(-2, -2, W + 4, H + 4); const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#f6f3e8'); q.addColorStop(1, '#dedbcf'); g.fillStyle = q; g.fillRect(12, 12, W - 24, H - 24); }); this.put(uv, at, w, h, rot, tilt); }
   build() { const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); b.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2)); b.setIndex(this.i); const t = new T.CanvasTexture(this.c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const m = new T.Mesh(b, new T.MeshStandardMaterial({ map: t, roughness: .6, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .35 })); m.name = 'shell_sign'; return m; }
 }
 
+const D2 = Math.PI / 180, FULL = /goldGlassWall|goldDeepWall/;
+/** 把一區的面板烤成一組網格：同一種材質只畫一次。每筆 [種類, x, z, 轉幾度, 寬, 高, 選項]；廣告框和花紋離地 0.45 公尺 */
+function bake(list) {
+  const by = new Map(), M = new T.Matrix4(), put = (kind, w, h, opt, x, y, z, rot) => { const k = PANEL_KINDS.includes(kind) ? kind : 'goldGlassWall', o = panel(k, w, h, opt), a = rot * D2; M.makeRotationY(a).setPosition(x + Math.sin(a) * .015, y, z + Math.cos(a) * .015); o.updateMatrixWorld(true); o.traverse(m => { if (!m.isMesh) return; const g = m.geometry.applyMatrix4(m.matrixWorld).applyMatrix4(M), q = by.get(m.material) || by.set(m.material, { p: [], n: [], u: [], i: [] }).get(m.material), s = q.p.length / 3, A = g.attributes, N = A.position.count; for (const [l, t, c] of [[q.p, A.position, 3], [q.n, A.normal, 3], [q.u, A.uv, 2]]) for (let i = 0; i < N * c; i++) l.push(t ? t.array[i] : 0); if (g.index) for (const i of g.index.array) q.i.push(i + s); else for (let i = 0; i < N; i++) q.i.push(i + s); g.dispose(); }); };
+  for (const [kind, x, z, rot, w, h, opt = {}] of list) { put(kind, w, h, opt, x, /adFrame|pattern/.test(kind) ? .45 : 0, z, rot); if (FULL.test(kind)) put('goldSpill', w - .1, 1.9, {}, x, .013, z, rot); }
+  const g = new T.Group(); for (const [m, q] of by) { const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(q.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(q.n, 3)); b.setAttribute('uv', new T.Float32BufferAttribute(q.u, 2)); b.setIndex(q.i); const o = new T.Mesh(b, m); o.name = 'panel_' + m.name; if (m.transparent) o.renderOrder = m.name === 'goldSpill' ? 1 : 2; g.add(o); } return g;
+}
 /** 每區的外殼。回傳 { solid, roof }，roof 是總覽時要藏起來的天花 */
-export function zoneShell(Z, i, mats, wells, hits = []) {
+export function zoneShell(Z, i, mats) {
   use(PAL[i]);
-  const g = new Geo(), r = new Geo(), far = new Geo(), s = new Signs(), { x0, x1, z0, z1, h } = Z;
-  // 接手扶梯井的那面端牆，中間留門洞
+  const g = new Geo(), r = new Geo(), far = new Geo(), s = new Signs(), { x0, x1, h } = Z, doors = doorsOf(i), out = outline(Z.rects);
   /** 吊牌：rot 是正面朝向；back 是背面的字 */
   const hang = (t, x, z, w, rot, o, back = t) => { g.box(x - (rot % 180 ? .05 : w / 2), x + (rot % 180 ? .05 : w / 2), 2.35, 2.8, z - (rot % 180 ? w / 2 : .05), z + (rot % 180 ? w / 2 : .05), C.dark); for (const d of [0, 180]) s.text(d ? back : t, [x + Math.sin((rot + d) * Math.PI / 180) * .056, 2.575, z + Math.cos((rot + d) * Math.PI / 180) * .056], w - .06, .4, rot + d, o); for (const q of [-.4, .4]) g.box(x + (rot % 180 ? -.015 : q * w - .015), x + (rot % 180 ? .015 : q * w + .015), 2.8, h, z + (rot % 180 ? q * w - .015 : -.015), z + (rot % 180 ? q * w + .015 : .015), C.steel); };
-  for (const w of wells) if (w.low === i || w.high === i) { const e = w.side > 0, hw = HALF[i], down = w.high === i, hole = [[hw - DOOR.half, hw + DOOR.half, DOOR.h]]; if (e) g.wall(w.x, -hw, w.x, hw, 3, { holes: hole }); else g.wall(w.x, hw, w.x, -hw, 3, { holes: hole });
-    // 每條主動線只有這一塊方向牌（其他都改成地面箭頭），不會互相遮住，方向也不會矛盾
-    const big = h > 3.5, W2 = big ? 4 : 3.1, H2 = big ? .8 : .44, y = big ? 3.0 : 2.75; if (big) g.box(w.x - w.side * .03, w.x, y - H2 / 2 - .04, y + H2 / 2 + .04, -W2 / 2 - .04, W2 / 2 + .04, C.dark);
-    s.text(down ? '往 月台' : '往 地面出口', [w.x - w.side * .05, y, 0], W2, H2, e ? 270 : 90, { bg: down || i === 2 ? C.navy : C.teal, fg: i === 2 ? '#f2c14e' : C.white, bar: i === 2 ? '' : C.org }); }
+  // 地板：照外形分塊。第二塊是直的走道，倒影跟著轉向
+  const X = [...new Set(Z.rects.flatMap(q => [q[0], q[1]]))].sort((a, b) => a - b), K = [...new Set(Z.rects.flatMap(q => [q[2], q[3]]))].sort((a, b) => a - b), FL = i > 1 ? 'mallFloor' : 'stoneFloor';
+  if (i) for (let u = 0; u + 1 < X.length; u++) for (let v = 0; v + 1 < K.length; v++) { const at = Z.rects.findIndex(q => q[0] <= X[u] && q[1] >= X[u + 1] && q[2] <= K[v] && q[3] >= K[v + 1]), lamp = at === 1 ? 'z' : ''; if (at < 0) continue; const a = X[u], b = X[u + 1], c = K[v], d = K[v + 1], L = (p, q, e, f) => q > p && f > e && g.mq(FL, [p, 0, f], [q, 0, f], [q, 0, e], [p, 0, e], lamp), V = VOID;
+    if (i === 1 && a < V[0] && b > V[1] && c < V[2] && d > V[3]) { L(a, V[0], c, d); L(V[1], b, c, d); L(V[0], V[1], c, V[2]); L(V[0], V[1], V[3], d); } else L(a, b, c, d); r.ceil(a, b, c, d, h, { tone: i === 2 ? '#efe2c6' : C.ceil }); }
+  // 外圍的牆：門、整面的玻璃金牆、小店和整片模組的位置留空
+  const mods = Z.items.filter(t => /town_shop|tk_window|wl_|wc_front/.test(t[0])).map(t => [t[1], t[2] * (/town_shop/.test(t[0]) ? 2.5 / 4.5 : 1), t[3] || 0]), fulls = Z.panels.filter(p => FULL.test(p[0]));
+  const wallAt = (q, H, nm, band) => { const [ax, az, bx, bz] = q, up = ax === bx, on = (x, z, rot) => (up ? rot % 180 === 90 && Math.abs(x - ax) < .05 : rot % 180 === 0 && Math.abs(z - az) < .05), L = Math.hypot(bx - ax, bz - az), U = (x, z) => up ? (z - az) * Math.sign(bz - az) : (x - ax) * Math.sign(bx - ax), holes = []; const add = (x, z, w, t) => { const u = U(x, z); if (u + w / 2 > 0 && u - w / 2 < L) holes.push([Math.max(0, u - w / 2), Math.min(L, u + w / 2), t]); };
+    if (up) for (const d of doors) if (d[0] === ax) add(ax, d[1], DOOR.half * 2, DOOR.h); for (const m of mods) if (on(...m)) add(m[0], m[1], 4, H); for (const p of fulls) if (on(p[1], p[2], p[3])) add(p[1], p[2], p[4], p[5] >= H ? H : p[5]);
+    g.face(nm, q, H, { holes }); if (band) g.face('stationBand', q, 2.9, { holes: holes.filter(o => o[2] >= H), y: 2.66, off: .014 }); const n = [-(bz - az) / L * -.22, (bx - ax) / L * -.22]; g.quad([bx, H, bz], [ax, H, az], [ax + n[0], H, az + n[1]], [bx + n[0], H, bz + n[1]], C.dark, 'plastic'); g.quad([ax, H, az], [bx, H, bz], [bx + n[0], H, bz + n[1]], [ax + n[0], H, az + n[1]], C.dark, 'plastic'); };
+  if (!Z.open) for (const q of out) { const mall = i === 2 && (q[1] === q[3] ? q[1] === -2.5 || q[1] === 2.5 : q[0] === 2); wallAt(q, h, mall ? 'mallWall' : 'stationWall', !mall); } else if (i === 0) for (const q of out) if (q[0] === q[2]) wallAt(q, h, 'stationWall', true);
+  // 每條主動線只有這一塊方向牌（其他都改成地面箭頭），不會互相遮住，方向也不會矛盾
+  for (const [x, z, side, low] of doors) { const big = h > 3.5, W2 = big ? 4 : 3.1, H2 = big ? .8 : .44, y = big ? 3.05 : 2.76; if (big) g.box(x - side * .03, x, y - H2 / 2 - .04, y + H2 / 2 + .04, z - W2 / 2 - .04, z + W2 / 2 + .04, C.dark); s.text(low ? '往 地面出口' : '往 月台', [x - side * .05, y, z], W2, H2, side > 0 ? 270 : 90, { bg: i === 2 ? C.black : C.navy, fg: i === 2 ? '#f2c14e' : C.white, bar: i === 2 ? '' : C.org }); }
   if (i === 0) {
     const E = 6 - PF, W = 10 - PF, e = E + .15; // 月台邊、側牆
-    r.ceil(x0, x1, -E - .2, E + .2, h, { every: 2.7 }); g.floor(x0, x1, -.52, .52, .002); g.wall(x0, E, x0, -E);
+    r.ceil(x0, x1, -E - .2, E + .2, h, { every: 2.7 }); g.mq('stoneDark', [x0, .009, .95], [x1, .009, .95], [x1, .009, -.95], [x0, .009, -.95]);
     for (const q of [-1, 1]) { r.quad([x0 - 3, h, q > 0 ? E + .2 : -W], [x1 + 3, h, q > 0 ? E + .2 : -W], [x1 + 3, h, q > 0 ? W : -E - .2], [x0 - 3, h, q > 0 ? W : -E - .2], C.dark); g.box(x0, x1, 2.6, h, q * (E + .02), q * (E + .26), C.teal);
       for (let x = x0 + 4; x < x1; x += 12) s.text(q > 0 ? '1 月台　列車停靠中' : '2 月台　今日已收班', [x + 2, 2.77, q * E], 3.2, .3, q > 0 ? 180 : 0, { bg: C.teal });
       // 蓋住月台門模型上固定的「2 分」
       for (const [id, x] of Z.items) if (id.endsWith('pf_psd') && Z.items.find(t => t[0] === id && t[1] === x)) s.text(q > 0 ? '末班車　01:00 開' : '末班車已開出', [x, 2.3, q * (E - .062)], 1.94, .3, q > 0 ? 180 : 0, { bg: C.black, fg: '#f2c14e' });
       for (const [x, d] of [[x0, -1], [x1, 1]]) { const a = q > 0 ? e : -W, b = q > 0 ? W : -e, X = x + d * 3; g.box(x, x + d * .12, 0, h, q * E, q * (E + .3), C.cream2); /* 隧道口 */ if (d > 0) g.quad([X, -1.35, a], [X, -1.35, b], [X, h, b], [X, h, a], '#121416'); else g.quad([X, -1.35, b], [X, -1.35, a], [X, h, a], [X, h, b], '#121416');
         const [p, t] = d > 0 ? [x, X] : [X, x]; g.quad([p, -1.35, a], [t, -1.35, a], [t, h, a], [p, h, a], '#4b4a45').quad([t, -1.35, b], [p, -1.35, b], [p, h, b], [t, h, b], '#4b4a45').quad([p, -1.3, b], [t, -1.3, b], [t, -1.3, a], [p, -1.3, a], '#3c3a36'); } }
-    // 月台門上方：金色大面板，上下各一道藍色飾帶
-    for (const q of [-1, 1]) { const a = q * (E + .03), b = q * (E + .2); g.box(x0, x1, 3.0, 3.22, a, b, C.teal).box(x0, x1, 3.22, 4.5, q * (E + .09), b, C.grout); for (let x = x0; x < x1; x += 2) g.box(x + .012, x + 1.988, 3.235, 4.49, a, b, rnd(x, q) > .5 ? C.cream : GOLD.hi, 'plastic'); g.box(x0, x1, 3.2, 3.23, q * (E + .02), q * (E + .035), '#fff3d6', 'lamp'); }
-    for (const q of [-1, 1]) g.floor(x0, x1, Math.min(q * .52, q * .95), Math.max(q * .52, q * .95), .003, '#5f6164'); // 中間兩道深灰石材
-    s.text('末班車　往 珊瑚港　01:00 開', [x0 + .02, 2.2, 0], 3.6, .6, 90, { bg: C.black, fg: '#f2c14e' }); for (const q of [-1, 1]) s.poster(q + 2, [x0 + .02, 1.1, q * .9], .8, 1.15, 90, 0);
-    // 南側軌道床與側牆（只從車窗看得到）
+    // 月台門上方：空白燈箱和金色大面板，上下各一道藍色飾帶
+    for (const q of [-1, 1]) { const a = q * (E + .03), b = q * (E + .2); g.box(x0, x1, 3.0, 3.22, a, b, C.teal).box(x0, x1, 3.22, 4.5, q * (E + .09), b, C.grout); for (let x = x0; x < x1; x += 2) g.box(x + .012, x + 1.988, 3.235, 4.49, a, b, x % 12 < 8 ? '#efece0' : GOLD.hi, x % 12 < 8 ? 'lamp' : 'plastic'); g.box(x0, x1, 3.2, 3.23, q * (E + .02), q * (E + .035), '#fff3d6', 'lamp'); }
+    s.text('末班車　往 珊瑚港　01:00 開', [x1 - .03, 2.2, 0], 3.6, .6, 270, { bg: C.black, fg: '#f2c14e' });
+    // 中央往上的手扶梯座：從左端往右升上去
+    { const [a, b, c, d] = STAIR, n = 16, H = 3.3, y = k => H * k / n, x = k => a + (b - a) * k / n; for (const z of [c, d]) { const q = z > 0 ? 1 : -1, A = [a, 0, z], B = [b, 0, z], U = [b, H + .9, z], V = [a, .9, z]; if (q > 0) g.mq('escSteel', A, B, U, V); else g.mq('escSteel', B, A, V, U); const zi = z - q * .12; g.quad(...(q > 0 ? [V, U, [b, H + .9, zi], [a, .9, zi]] : [[a, .9, zi], [b, H + .9, zi], U, V]), C.black, 'rubber').quad(...(q > 0 ? [[b, 0, zi], [a, 0, zi], [a, .9, zi], [b, H + .9, zi]] : [[a, 0, zi], [b, 0, zi], [b, H + .9, zi], [a, .9, zi]]), '#70757a', 'plastic'); } for (let k = 0; k < n; k++) g.box(x(k), x(k + 1), y(k), y(k + 1), c + .12, d - .12, k % 2 ? '#4f5458' : '#5d6367', 'plastic'); g.box(a - .02, a + .03, .02, .06, c + .12, d - .12, C.yel); g.quad([b, 0, d], [b, 0, c], [b, H + .9, c], [b, H + .9, d], '#70757a', 'plastic'); }
+    // 下側軌道床與側牆（只從車窗看得到）
     const n = W - .05, m = W - .07; g.quad([x0, -1.25, W], [x1, -1.25, W], [x1, -1.25, E], [x0, -1.25, E], '#6d675b'); for (const z of [7.4 - PF, 8.6 - PF]) g.box(x0, x1, -1.25, -1.08, z - .04, z + .04, C.steel); g.quad([x1, -1.35, n], [x0, -1.35, n], [x0, .7, n], [x1, .7, n], '#8d8676').quad([x1, .7, n], [x0, .7, n], [x0, 3, n], [x1, 3, n], C.cream);
-    for (let x = x0; x < x1 - .1; x += .5) for (let k = 0; k < 4; k++) { const v = .5 + .5 * Math.sin(x * .7) * Math.sin(x * .23 + 1); g.quad([x + .48, .9 + k * .3, m], [x + .02, .9 + k * .3, m], [x + .02, 1.18 + k * .3, m], [x + .48, 1.18 + k * .3, m], k < 1 ? C.teal : k < v * 4 ? C.cream2 : C.cream); }
   }
   if (i === 1) {
-    for (const [a, b] of [[-6, -2], [2, 6]]) g.floor(x0, x1, a, b); r.ceil(x0, x1, z0, z1, h);
-    for (const [x, t, bg] of [[6, '男廁', '#3b6ea5'], [10, '女廁', '#c25563']]) s.text(t, [x, 2.72, 5.8], 1.0, .34, 180, { bg });
-    g.wall(12, 7.6, 4, 7.6); g.wall(4, 7.6, 4, 6); g.wall(12, 6, 12, 7.6); g.floor(4, 12, 6, 7.6, -.002, '#b9c9c4'); r.ceil(4, 12, 6, 7.6, h, { lamp: '' });
-    g.quad([12, .9, -6.5], [16, .9, -6.5], [16, 2.4, -6.5], [12, 2.4, -6.5], '#8d7a60');
-    g.box(15.65, 16.75, .42, .92, 4.54, 4.6, C.teal); s.text('鯨尾站　服務台', [16.2, .67, 4.535], 1.06, .46, 180, { bg: C.teal });
-    hang('請刷卡進站', 20, 0, 3.0, 270, { bg: C.teal }, '往 地面出口'); for (const x of [6, 13, 27, 34]) s.ground('月台', x, .016, 0, 270);
-    for (const q of [-1, 1]) g.box(20 + q * .95 - .03, 20 + q * .95 + .03, .25, .95, SHUT[0] + .04, SHUT[1] - .04, C.org); s.text('暫停使用', [18.99 + .02, .6, (SHUT[0] + SHUT[1]) / 2], 1.6, .5, 270, { bg: C.org }); s.text('暫停使用', [20.985, .6, (SHUT[0] + SHUT[1]) / 2], 1.6, .5, 90, { bg: C.org });
+    for (const [x, z, t, bg] of [[40, 4.2, '男廁', '#3b6ea5'], [40, -4.2, '女廁', '#c25563']]) s.text(t, [x - .2, 2.72, z > 0 ? 2.2 : -2.2], 1.0, .34, 270, { bg });
+    for (const z of [-4.2, .2]) g.quad([41.6, 0, z + 4], [41.6, 0, z], [41.6, h, z], [41.6, h, z + 4], '#d9dcd6').quad([40, .002, z + 4], [41.6, .002, z + 4], [41.6, .002, z], [40, .002, z], '#b9c9c4'); // 廁所門洞後面
+    hang('請刷卡進站', GATES.x, 0, 3.0, 90, { bg: C.teal }, '往 地面出口');
+    for (const q of [-1, 1]) g.box(GATES.x + q * .95 - .03, GATES.x + q * .95 + .03, .25, .95, SHUT[0] + .04, SHUT[1] - .04, C.org); for (const q of [-1, 1]) s.text('暫停使用', [GATES.x + q * .985, .6, (SHUT[0] + SHUT[1]) / 2], 1.6, .5, q > 0 ? 90 : 270, { bg: C.org });
+    for (const [x, z, d] of [[37.2, -6.6, 180], [33.2, 0, 90], [20, -4, 90], [20, 4, 90], [5, 0, 90]]) s.ground('月台', x, .016, z, d);
+    // 詢問亭
+    { const [a, b, c, d] = BOOTH; g.mbox('escSteel', a, b, 0, 1.0, c, d).box(a - .06, b + .06, 1.0, 1.08, c - .06, d, '#e7e2d4'); g.mq('clearGlass', [b, 1.08, c], [a, 1.08, c], [a, 2.3, c], [b, 2.3, c]).mq('clearGlass', [a, 1.08, c], [a, 1.08, d], [a, 2.3, d], [a, 2.3, c]).mq('clearGlass', [b, 1.08, d], [b, 1.08, c], [b, 2.3, c], [b, 2.3, d]); for (const x of [a, b]) g.box(x - .04, x + .04, 1.08, 2.3, c - .04, c + .04, C.steel); g.box(a - .1, b + .1, 2.3, 2.75, c - .1, d, C.teal); for (const [x, z, w, rt] of [[30, c - .11, 1.9, 180], [b + .11, 4.74, 1.3, 90], [a - .11, 4.74, 1.3, 270]]) s.text('詢問處', [x, 2.52, z], w, .36, rt, { bg: C.teal }); }
+    // 電梯：玻璃井
+    { const [a, b, c, d] = LIFT; for (const x of [a, b]) for (const z of [c, d]) g.box(x - .05, x + .05, 0, 2.7, z - .05, z + .05, C.steel); g.box(a - .06, b + .06, 2.6, 2.9, c - .06, d + .06, C.steel).box(a + .15, b - .1, 0, 2.3, c + .12, d - .12, '#a9aeb0'); g.mq('clearGlass', [a, 0, d], [b, 0, d], [b, 2.6, d], [a, 2.6, d]).mq('clearGlass', [b, 0, c], [a, 0, c], [a, 2.6, c], [b, 2.6, c]); }
+    // 中央挑空：玻璃欄杆，往下看得到月台和兩座手扶梯
+    { const [a, b, c, d] = VOID, Y = -5; g.mq('stoneFloor', [a, Y, d], [b, Y, d], [b, Y, c], [a, Y, c]).mq('stoneDark', [a, Y + .01, .9], [b, Y + .01, .9], [b, Y + .01, -.9], [a, Y + .01, -.9]); for (const [q, e] of [['#b8842f', [-1.1, 0]], ['#1c4d9c', [-1.7, -1.1]], ['#a97a2c', [Y, -1.7]]]) g.quad([a, e[0], c], [b, e[0], c], [b, e[1], c], [a, e[1], c], q).quad([b, e[0], d], [a, e[0], d], [a, e[1], d], [b, e[1], d], q).quad([a, e[0], d], [a, e[0], c], [a, e[1], c], [a, e[1], d], q).quad([b, e[0], c], [b, e[0], d], [b, e[1], d], [b, e[1], c], q);
+      for (const [p, q] of [[a + .3, 1], [b - .3, -1]]) for (const z of [-.95, 0, .95]) { const n = 12; for (let k = 0; k < n; k++) { const u = p + q * 6.4 * k / n, v = p + q * 6.4 * (k + 1) / n; g.box(Math.min(u, v), Math.max(u, v), Y * (k + 1) / n - .25, Y * (k + 1) / n, z - .36, z + .36, k % 2 ? '#596065' : '#6a7176', 'plastic'); g.box(Math.min(u, v), Math.max(u, v), Y * (k + 1) / n, Y * (k + .5) / n + .75, z - .47, z - .4, '#9aa0a3', 'plastic'); } }
+      g.mq('clearGlass', [a, .05, d], [b, .05, d], [b, 1.02, d], [a, 1.02, d]).mq('clearGlass', [b, .05, c], [a, .05, c], [a, 1.02, c], [b, 1.02, c]).mq('clearGlass', [a, .05, c], [a, .05, d], [a, 1.02, d], [a, 1.02, c]); for (const z of [c, d]) { g.box(a, b, 1.0, 1.07, z - .04, z + .04, C.steel).box(a, b, 0, .1, z - .05, z + .05, C.steel); for (let x = a; x <= b + .01; x += (b - a) / 10) g.box(x - .025, x + .025, 0, 1.02, z - .025, z + .025, C.steel); } for (const x of [a, b]) g.box(x - .04, x + .04, 1.0, 1.07, c, d, C.steel).box(x - .05, x + .05, 0, .1, c, d, C.steel); }
   }
   if (i === 2) {
-    for (const [a, b] of [[-2.5, -2], [2, 2.5]]) g.floor(x0, x1, a, b); g.floor(12, 16, -10.5, -2.5, .001); r.ceil(x0, x1, -2.5, 2.5, h, { every: 2.5 }); for (const q of [-1, 1]) r.quad([x0, h - .01, q > 0 ? 2.5 : -3.12], [x1, h - .01, q > 0 ? 2.5 : -3.12], [x1, h - .01, q > 0 ? 3.12 : -2.5], [x0, h - .01, q > 0 ? 3.12 : -2.5], C.ceil); r.ceil(12, 16, -10.5, -2.5, h, { lamp: 'z' });
-    const part = (x, q, d) => g.box(x - .06, x + .06, 0, h, q * 2.5, q * d, C.cream2, 'wall');
-    const shops = Z.items.filter(t => t[0].startsWith('mod_town_shop_')); for (const [, x, z] of shops) for (const d of [-2, 2]) part(x + d, Math.sign(z), 4.9);
-    for (const k in NICHE) { const x = +k, [q, name, tone] = NICHE[k], t = new T.Color(tone), lite = '#' + t.clone().lerp(new T.Color('#efe4cc'), .55).getHexString(); for (const d of [-2, 2]) part(x + d, q, 6.6); const f = q * 6.5;
-      if (q < 0) g.quad([x - 2, 0, f], [x + 2, 0, f], [x + 2, h, f], [x - 2, h, f], lite).box(x - 2, x + 2, 0, .9, f, f + .05, tone); else g.quad([x + 2, 0, f], [x - 2, 0, f], [x - 2, h, f], [x + 2, h, f], lite).box(x - 2, x + 2, 0, .9, f, f - .05, tone);
-      g.floor(x - 2, x + 2, Math.min(q * 2.5, f), Math.max(q * 2.5, f), .001, lite, .8); r.ceil(x - 2, x + 2, Math.min(q * 2.5, f), Math.max(q * 2.5, f), h, { lamp: 'x' }); g.box(x - 1.94, x + 1.94, 2.35, h, q * 2.5, q * 2.66, tone); s.text(name, [x, 2.68, q * 2.485], 2.8, .5, q > 0 ? 180 : 0, { bg: tone }); }
-    // 岔路盡頭：關著的鐵捲門
-    for (let y = 0; y < 2.6; y += .16) g.box(12.1, 15.9, y, y + .145, -10.82, -10.76, '#8f8a7c'); s.text('整修中　請走大通道', [14, 1.5, -10.75], 2.4, .4, 0, { bg: C.org });
-    for (const x of [8, 20, 31, 41]) s.ground('月台', x, .016, 0, 90);
+    for (const [id, x, z] of Z.items) if (id.startsWith('mod_town_shop_')) for (const d of [-2, 2]) g.box(x + d - .06, x + d + .06, 0, h, Math.sign(z) * 2.5, Math.sign(z) * 4.9, '#b89b70', 'wall');
+    for (const [x, z, d] of [[9, 0, 270], [20, 0, 270], [29.5, 5, 180], [34.5, 10, 270]]) s.ground('月台', x, .016, z, d);
   }
-  if (i === 3) {
-    plaza(Z, g, r, s, C, hits, far);
-    for (const [x, z] of COLS) { g.cyl(x, z, .4, 0, h, GOLD.hi, 'plastic').cyl(x, z, .42, 2.1, 2.3, C.teal, 'plastic').cyl(x, z, .43, 0, .16, GOLD.lo, 'plastic').cyl(x, z, .46, h - .2, h, GOLD.mid, 'plastic').cyl(x, z, .41, 2.34, 2.4, GOLD.lamp, 'lamp'); }
-    s.ground('月台', 26, .016, -3.6, 180); for (const x of [30, 37, 44]) s.ground('月台', x, .016, 0, 270);
-  }
-  return { solid: g.build(mats, s), roof: r.build(mats), far: far.build(mats), signs: s.list };
+  if (i === 3) { plaza(Z, g, r, s, C, far, wallAt, out); for (const [x, z, d] of [[17.5, 5, 0], [12, 0, 90], [6, 0, 90]]) s.ground('月台', x, .016, z, d); }
+  const solid = g.build(mats, s); solid.add(bake(Z.panels)); return { solid, roof: r.build(mats), far: far.build(mats), signs: s.list };
 }
 
 const STEP = .4;

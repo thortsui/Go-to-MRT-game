@@ -30,7 +30,7 @@ async function setMode(m) {
 }
 /** 立體標籤只在看全站時顯示；碰到上方按鈕列就藏起來，字才不會疊在一起 */
 const V = new T.Vector3(); function tidy() { const h = $('header').getBoundingClientRect(); for (const s of labels) { V.copy(s.position).applyMatrix4(cam.matrixWorldInverse); const k = innerHeight / 2 / Math.tan(cam.fov * D2 / 2) / -V.z, w = s.scale.x * k / 2 + 6, t = s.scale.y * k / 2 + 6; V.copy(s.position).project(cam); const x = (V.x + 1) / 2 * innerWidth, y = (1 - V.y) / 2 * innerHeight; s.visible = S.foc < 0 && !(x - w < h.right && y - t < h.bottom); } }
-function focus(i) { S.foc = i; const o = S.orb; if (i < 0) { o.c.set(18, 6, -31); o.d = 100 * Math.max(1, .95 / cam.aspect); o.yaw = .42; o.pitch = .82; } else { const Z = ZONES[i], g = GAP(i); o.c.set((Z.x0 + Z.x1) / 2, Z.origin[1] + g.y, Z.origin[2] + g.z); o.d = (i === 2 ? 44 : 46) * Math.max(1, 1.5 / cam.aspect); o.yaw = 0; o.pitch = .95; } }
+function focus(i) { S.foc = i; const o = S.orb; if (i < 0) { o.c.set(20, 8, -48); o.d = 118 * Math.max(1, .95 / cam.aspect); o.yaw = .42; o.pitch = .82; } else { const Z = ZONES[i], g = GAP(i); o.c.set((Z.x0 + Z.x1) / 2, Z.origin[1] + g.y, Z.origin[2] + g.z + (Z.z0 + Z.z1) / 2); o.d = (i === 2 ? 44 : 46) * Math.max(1, 1.5 / cam.aspect); o.yaw = 0; o.pitch = .95; } }
 
 // ---------- 走動 ----------
 function solve(p) { const H = world.hits(S.area, p); for (let n = 0; n < 3; n++) for (const [a, b, c, d] of H) { const x = Math.min(b, Math.max(a, p.x)), z = Math.min(d, Math.max(c, p.z)), dx = p.x - x, dz = p.z - z, q = dx * dx + dz * dz; if (q >= R * R) continue; if (q > 1e-9) { const l = Math.sqrt(q); p.x = x + dx / l * R; p.z = z + dz / l * R; } else { const e = [p.x - a + R, b + R - p.x, p.z - c + R, d + R - p.z], m = Math.min(...e); if (m === e[0]) p.x = a - R; else if (m === e[1]) p.x = b + R; else if (m === e[2]) p.z = c - R; else p.z = d + R; } } }
@@ -46,7 +46,7 @@ function step(dt, mx, mz) {
 // ---------- 自動走：地面 → 車廂 ----------
 function route() {
   const L = [], at = (i, x, z, tag) => { const o = ZONES[i].origin; L.push({ x: x + o[0], z: z + o[2], tag }); }, down = k => { const w = world.wells[k], l = w.lanes[w.w.side > 0 ? 0 : 1]; const s = w.w.side; L.push({ x: w.w.x + s * .9, z: w.zh, tag: `${ZONES[w.w.high].name}` }, { x: l.x, z: w.b - .9 }, { x: l.x, z: w.b + .1, tag: `上層小廳 ${k}` }, { x: l.x, z: w.a + .5, esc: true, tag: `手扶梯 ${ZONES[w.w.high].key}→${ZONES[w.w.low].key}` }, { x: w.w.x + s * 1.2, z: w.zl }, { x: w.w.x - s * .6, z: w.zl, tag: `下層小廳 ${k}` }); };
-  at(3, 26, -4.4); at(3, 45, 0); down(2); at(2, 3, 0); down(1); at(1, 17.6, .8); at(1, 22.4, .8); at(1, 37, 0); down(0); at(0, 30, 1.4); at(0, 30, 4.5, '月台層'); return L;
+  at(3, 17.5, 1); at(3, 15, 0); down(2); at(2, 28.6, 0); at(2, 29.5, 1); at(2, 29.5, 9); at(2, 31, 10); down(1); at(1, 37.2, -9.5); at(1, 37.2, -3); at(1, 32.4, .8); at(1, 27.8, .8); at(1, 27, 3.9); at(1, 8.5, 3.9); at(1, 4, 0); down(0); at(0, 9.4, 1.2); at(0, 10, 1.6); at(0, 10, 4.5, '月台層'); return L;
 }
 async function auto() { if (S.mode !== 'walk') await setMode('walk'); await go(3); S.auto = { L: route(), k: 0, t: 0, last: 0, log: [], wait: 0 }; }
 function autoStep(dt) {

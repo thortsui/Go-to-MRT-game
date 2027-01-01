@@ -45,7 +45,7 @@ export const PUSH = {
 };
 export const CROWD = {
   // 建議：各區一開始的路人數（A 月台、B 穿堂、C 商店街、D 大廳、三段手扶梯井）。越靠近月台越密
-  zone: [420, 520, 310, 260], well: [80, 70, 65],
+  zone: [420, 430, 300, 215], well: [80, 70, 65],
   up: .06,           // 逆向往上走的比例
   idle: .16,         // 站著不動的比例（其中一半靠牆站，側邊才不會空出一條路）
   space: .85, spread: .55, // 建議：身邊幾公尺內有人就往空的地方挪、挪的速度（公尺/秒）；空隙靠這個補滿
@@ -64,7 +64,7 @@ export const NAMES = ['小鯨', '阿海', '浪浪', '珊珊', '豆花', '米糕'
 export const clockText = t => { const m = GAME.clock0 + Math.floor(Math.min(GAME.time, Math.max(0, t)) / GAME.perMin); return (m >= 60 ? '01:' : '12:') + String(m % 60).padStart(2, '0'); };
 /** 連線（js/net.js、js/online.js）。時間都是毫秒，除了 proto 都是建議值。規則或封包格式有改，proto 就要加 1，新舊版才不會混在一起 */
 export const NET = {
-  proto: 1, prefix: 'thortsui-lastmrt-', snap: 66, // snap：玩家狀態大約多久一筆，給播放時間軸用
+  proto: 2, prefix: 'thortsui-lastmrt-', snap: 66, // snap：玩家狀態大約多久一筆，給播放時間軸用
   ping: 1000, quiet: 8000,      // 心跳間隔、多久沒消息算斷線
   dial: 9000, hello: 6000,      // 連線、等對方回話的時限
   load: 25000,                  // 開局時最多等別人載入多久

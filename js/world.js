@@ -5,7 +5,7 @@ import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
 import { ZONES, WELLS, ESC_SPEED, SHUT } from './layout.js';
 import { zoneHits } from './space.js';
 import { zoneShell, wellShell, profile, DOOR } from './shell.js';
-import { ghostHits, retone } from './tone.js';
+import { retone } from './tone.js';
 const D2 = Math.PI / 180, BASE = new URL('../assets/', import.meta.url).href;
 /** 會動的零件：全開時的位移（模型座標）或轉角 */
 const MOVE = { mod_train_pf_psd: { doorL: [-.7, 0], doorR: [.7, 0] }, mod_train_ca_door: { doorL: [-.62, 0], doorR: [.62, 0] }, mod_train_wl_glass: { doorL: [-.8, 0], doorR: [.8, 0] }, mod_airport_entry: { 'door.L': [-.78, 0], 'door.R': [.78, 0] }, mod_train_gt_flap: { L: [0, 85], R: [0, -85] } };
@@ -27,7 +27,7 @@ export class World {
     const t0 = performance.now(), info = this.meta.zones[z.Z.key], frame = () => new Promise(r => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 50); });
     const res = await fetch(`${BASE}zone-${z.Z.key}.glb?v=${info.v}`); if (!res.ok) throw Error(res.status); const total = +res.headers.get('content-length') || info.kb * 1024, rd = res.body.getReader(), parts = []; let got = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; z.p = Math.min(.7, got / total * .7); }
     if (this.slow) await new Promise(r => setTimeout(r, this.slow * 1000)); const t1 = performance.now(), buf = await new Blob(parts).arrayBuffer(), g = await this.gl.parseAsync(buf, ''); z.p = .8; if (z.tok !== tok) return this.#dispose(g.scene); const t2 = performance.now();
-    const root = new T.Group(); root.position.set(...z.Z.origin); root.visible = false; const sh = zoneShell(z.Z, z.i, this.mats, WELLS, ghostHits(z.Z, this.meta.box)); root.add(sh.solid, sh.roof, sh.far); z.far = sh.far; z.signs = sh.signs; await frame();
+    const root = new T.Group(); root.position.set(...z.Z.origin); root.visible = false; const sh = zoneShell(z.Z, z.i, this.mats); root.add(sh.solid, sh.roof, sh.far); z.far = sh.far; z.signs = sh.signs; await frame();
     const mesh = {}; g.scene.traverse(o => { if (o.isMesh) mesh[o.name] = o; }); const by = new Map(); for (const it of z.Z.items) if (it[5] !== 'ghost') (by.get(it[0]) || by.set(it[0], []).get(it[0])).push(it); z.parts = []; z.gates = []; let slice = performance.now(); const M = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1), v = new T.Vector3();
     for (const n in mesh) if (n.startsWith('merged__')) { const o = mesh[n]; retone(o.geometry, '', z.i); o.material = this.mats[o.material.name]; o.matrixAutoUpdate = false; root.add(o); }
     const san = s => s.replace(/[.\[\]:\/]/g, '');

@@ -1,6 +1,6 @@
 // 出口廊道（起點）的外觀：金色柱列和燈帶，左右露天，外面是深夜的街道、樹燈和樓群。
-// 只負責畫面；能不能走過去仍然由 space.js 的碰撞長方形決定，這裡的花台都擺在那些長方形上。
-import * as T from 'three';
+// 只負責畫面；能不能走過去由 space.js 依走道外圍決定，這裡的花台和柱子都擺在走道外側。
+import { COLS } from './layout.js';
 export const GOLD = { hi: '#dcb765', mid: '#c39745', lo: '#8f6a2e', lamp: '#ffdf9e', dot: '#ffd27a', leaf: '#33523a', leaf2: '#41633f', soil: '#4a3b2c', stone: '#a99b80' };
 const rnd = (a, b, c = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
 const ball = (g, x, y, z, r, color, sq = .8) => { const N = 8, M = 5, p = (i, j) => { const a = i / N * 6.2832, b = -1.5708 + j / M * 3.1416; return [x + Math.cos(b) * Math.sin(a) * r, y + Math.sin(b) * r * sq, z + Math.cos(b) * Math.cos(a) * r]; }; for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) g.quad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), color, 'wall', .8 + .3 * j / M + .08 * rnd(i, j, x)); };
@@ -18,31 +18,23 @@ function tree(g, x, z, k) { const H = 2.6 + .5 * rnd(k, 1); g.cyl(x, z, .11, 0, 
 /** 樓群剪影；dir 是朝向廊道的方向（1 朝南、-1 朝北） */
 function towers(g, x0, n, z, dir, seed, max) { const B = ['#232c3c', '#2b3446', '#262a3a', '#30394a', '#212a36']; for (let k = 0; k < n; k++) { const x = x0 + k * 9, H = 9 + (max - 9) * rnd(k, seed), W = 7 + 1.6 * rnd(k, seed, 2), f = z - dir * 3 * rnd(k, seed, 5), b = f - dir * 8; g.box(x, x + W, 0, H, f, b, B[k % 5], 'wall'); const F = f + dir * .03; for (let y = 1.2; y < H - 1.6; y += 2.5) for (let q = .6; q < W - 1.2; q += 1.5) { const v = rnd(k + seed, y, q); if (v < .5) continue; const a = x + q, c = a + 1.05, col = v > .9 ? '#9fb4cf' : v > .68 ? '#e3b667' : '#8a6a3c'; if (dir > 0) g.quad([a, y, F], [c, y, F], [c, y + 1.3, F], [a, y + 1.3, F], col, 'lamp'); else g.quad([c, y, F], [a, y, F], [a, y + 1.3, F], [c, y + 1.3, F], col, 'lamp'); } } }
 
-/** far：南側遠景（總覽時會蓋住下一層，要藏起來）；g：固定外殼；r：天花（遊戲中不畫）；s：招牌。hits 是被花台取代的小物件的碰撞長方形（區域座標） */
-export function plaza(Z, g, r, s, C, hits, far) {
-  const { x0, x1, z0, z1, h } = Z, OPEN = [26, 38];
-  // 地板：香檳色石材，兩道金色嵌條
-  for (const [a, b] of [[-6, -2], [2, 6]]) g.floor(x0, x1, a, b, 0, C.floor); for (const q of [-2, 2]) g.box(x0, x1, -.01, .006, q - .05, q + .05, GOLD.mid); g.floor(20, 32, 6, 10, .001, C.floor); g.floor(17, 20, -2, 2, .001, C.floor);
-  // 北側：花台留兩個缺口（原本的門口），缺口兩旁立柱
-  for (let x = x0; x < x1; x += 4) { const o = OPEN.find(q => q === x + 2); if (o) for (const [a, b] of [[x + .05, o - .9], [o + .9, x + 3.95]]) planter(g, a, b, -6.14, -5.86); else planter(g, x + .05, x + 3.95, -6.5, -5.9); }
-  // 南側：東半段花台；西半段往外多一塊小廣場，外圈也是花台
-  for (let x = 32; x < x1; x += 4) planter(g, x + .05, x + 3.95, 5.9, 6.5);
-  for (let x = 20; x < 32; x += 4) planter(g, x + .05, x + 3.95, 9.95, 10.5); planter(g, 19.55, 20.05, 6.1, 9.9); planter(g, 31.95, 32.45, 6.55, 9.9);
-  // 西側：人從街上走進來的方向，坐椅旁用花台圍住
-  for (const q of [-1, 1]) { planter(g, 19.6, 20.1, Math.min(q * 2.05, q * 5.8), Math.max(q * 2.05, q * 5.8)); planter(g, 17.05, 19.95, Math.min(q * 2.02, q * 2.3), Math.max(q * 2.02, q * 2.3)); post(g, 20, q * 1.9, h); } planter(g, 16.6, 17, -2.2, 2.2);
-  for (const [a, b, c, d] of hits) if (b - a < .9 && d - c < .9) { const x = (a + b) / 2, z = (c + d) / 2, q = Math.min(b - a, d - c) / 2; g.cyl(x, z, q, 0, .5, GOLD.stone, 'wall', 12).cyl(x, z, q + .02, .44, .52, GOLD.mid, 'plastic', 12); ball(g, x, .72, z, q * 1.1, GOLD.leaf2); } else planter(g, a, b, c, d, .42);
-  // 金色柱列、邊梁、燈串；天花只有預覽看得到
-  for (let x = x0; x <= x1; x += 4) { post(g, x, -6.2, h); if (x > 32) post(g, x, 6.2, h); } for (const x of [32, 28, 24, 20]) post(g, x, x === 32 ? 6.2 : 10.2, h); for (const o of OPEN) for (const q of [-1, 1]) post(g, o + q * 1.05, -6, h, .12);
-  const beam = (a, b, z) => { g.box(a, b, h - .3, h, z - .16, z + .16, GOLD.hi).box(a, b, h - .33, h - .3, z - .05, z + .05, GOLD.lamp, 'lamp'); for (let x = a; x < b - .1; x += 4) swag(g, x + .2, x + 3.8, h - .4, z); }; beam(x0, x1, -6.2); beam(32, x1, 6.2); beam(20, 32, 10.2);
-  for (let x = x0; x < x1; x += 2) r.box(x + .03, x + 1.97, h, h + .06, z0 - .3, z1 + .3, (x / 2) % 2 ? GOLD.hi : GOLD.mid); for (let x = x0 + 1; x < x1; x += 4) r.quad([x - .12, h - .01, z0], [x + .12, h - .01, z0], [x + .12, h - .01, z1], [x - .12, h - .01, z1], GOLD.lamp, 'lamp');
-  // 東側車站立面：金色大面板，擋住後面的手扶梯井
-  for (let z = z0; z < 22; z += 2) for (const [a, b] of z < z1 ? [[3, 4], [4, 5.4], [5.4, 7]] : [[0, 2.3], [2.3, 4.6], [4.6, 7]]) g.box(x1 + .02, x1 + .3, a + .015, b - .015, z + .015, z + 1.985, (z + a) % 3 > 1.5 ? C.cream : GOLD.hi, 'plastic'); g.box(x1 + .12, x1 + .2, 0, 7, 6.02, 22, GOLD.lo); g.box(x1 + .12, x1 + .2, 3, 7, z0, z1, GOLD.lo);
-  // 街道：南北兩側
-  const street = '#34373e', walk = '#77726a'; g.floor(x0 - 4, x1 + 4, -10, -6, -.004, walk); g.box(x0 - 26, x1 + 24, -.4, -.03, -60, -10, street, 'wall');
-  g.floor(x0 - 4, 20, -6.5, 10.5, -.006, walk).floor(20, x1, 6.5, 14, -.006, walk); far.box(x0 - 26, x1 + .1, -.4, -.03, 6, 52, street, 'wall'); g.box(x0 - 26, x0, -.4, -.035, -10, 6, street, 'wall');
+/** far：下側遠景（總覽時會蓋住下一層，要藏起來）；g：固定外殼；r：天花（遊戲中不畫）；s：招牌；wallAt：畫一面牆 */
+export function plaza(Z, g, r, s, C, far, wallAt, out) {
+  const { x0, x1, h } = Z;
+  // 2 號出口立面：門的那一面，加高擋住後面的手扶梯井；百貨那一側是整面的玻璃金牆
+  wallAt([2, 4, 2, -4], 6.6, 'stationWall', false); g.face('stationBand', [2, 4, 2, -4], 5.1, { y: 3.6, off: .014 }); wallAt([12.4, 4, 2, 4], h, 'mallWall', false); wallAt([12.4, 12.9, 12.4, 4], h, 'mallWall', false);
+  s.text('鯨尾站', [2.05, 4.35, 0], 4.2, .9, 90, { bg: C.navy, bar: GOLD.mid }); s.text('２', [2.05, 4.35, 3], .9, .9, 90, { bg: '#f0bf2f', fg: '#2b2b2b' });
+  for (const q of [-4, 4]) g.mbox('goldFrame', 2, 2.35, 0, 6.6, q - .2, q + .2);
+  // 百貨大樓的上半部：深色樓板、整排亮著金光的窗
+  g.box(2, 12.4, 4, 4.5, 3.9, 13, '#3a352c', 'wall').box(2, 12.3, 4.5, 15, 4.1, 13, '#2b2f38', 'wall'); for (let y = 5; y < 14; y += 2.5) { for (let x = 2.5; x < 12; x += 1.25) { const v = rnd(x, y); if (v > .3) g.quad([x + 1.05, y, 4.07], [x, y, 4.07], [x, y + 1.7, 4.07], [x + 1.05, y + 1.7, 4.07], v > .7 ? '#e7b75c' : '#a67a38', 'lamp'); } for (let z = 4.5; z < 12.4; z += 1.25) { const v = rnd(z, y, 3); if (v > .3) g.quad([12.33, y, z + 1.05], [12.33, y, z], [12.33, y + 1.7, z], [12.33, y + 1.7, z + 1.05], v > .7 ? '#e7b75c' : '#a67a38', 'lamp'); } }
+  // 露天的幾側：花台、金柱、邊梁和燈串
+  for (let x = 2.4; x < 20; x += 3.8) planter(g, x, x + 3.6, -4.55, -4.05); for (let z = -4; z < 13; z += 4) planter(g, 21.05, 21.55, z + .05, Math.min(13.8, z + 3.95)); planter(g, 14.05, 20.95, 13.85, 14.35); for (const z of [4.5, 9.2]) planter(g, 13.4, 13.95, z, z + 4.5); planter(g, 12.5, 13.95, 4.05, 4.4);
+  for (const x of [6, 10, 14, 18]) post(g, x, -4.3, h); for (const z of [-4.3, 0, 4.5, 9, 13.9]) post(g, 21.3, z, h); for (const z of [4.25, 9.05, 13.9]) post(g, 13.7, z, h); for (const [x, z] of COLS) g.cyl(x, z, .4, 0, h, GOLD.hi, 'plastic').cyl(x, z, .43, 0, .16, GOLD.lo, 'plastic').cyl(x, z, .46, h - .2, h, GOLD.mid, 'plastic').cyl(x, z, .41, 2.34, 2.4, GOLD.lamp, 'lamp');
+  g.box(2, 21.5, h - .3, h, -4.46, -4.14, GOLD.hi).box(2, 21.5, h - .33, h - .3, -4.35, -4.25, GOLD.lamp, 'lamp').box(21.14, 21.46, h - .3, h, -4.3, 14, GOLD.hi).box(21.25, 21.35, h - .33, h - .3, -4.3, 14, GOLD.lamp, 'lamp').box(13.54, 13.86, h - .3, h, 4.2, 14, GOLD.hi).box(13.65, 13.75, h - .33, h - .3, 4.2, 14, GOLD.lamp, 'lamp'); for (let x = 2; x < 20; x += 4) swag(g, x + .2, x + 3.8, h - .4, -4.3);
+  // 街道：上側是大馬路和公車，右側是人行廣場
+  const street = '#34373e', walk = '#77726a'; g.box(x0 - 26, x1 + 24, -.4, -.03, -60, -10, street, 'wall'); g.floor(x0 - 4, x1 + 4, -10, -4, -.006, walk).floor(x1, x1 + 12, -4, 16, -.006, walk).floor(12.4, 14, 4, 14, -.006, walk); far.box(x0 - 26, x1 + 24, -.4, -.03, 14.4, 52, street, 'wall'); g.box(x1 + 12, x1 + 24, -.4, -.035, -10, 16, street, 'wall');
   for (let x = x0 - 20; x < x1 + 10; x += 5) g.box(x, x + 2.4, -.03, -.022, -18.1, -17.95, '#b9b6ab', 'wall');
-  [22, 29.5, 34.5, 42.5, 47].forEach((x, k) => tree(g, x, -10.9, k)); [34, 39, 44.5].forEach((x, k) => tree(g, x, 8.6, k + 6)); [22, 27, 31].forEach((x, k) => tree(g, x, 12.4, k + 10)); [[15.5, -5.5], [14.5, 4.5]].forEach(([x, z], k) => tree(g, x, z, k + 14));
-  towers(g, x0 - 24, 9, -27, 1, 3, 26); towers(far, x0 - 24, 6, 27, -1, 11, 24);
-  for (const [n, z] of [[6, -5], [6, 14]]) far.box(-8, -7.4, 0, 9 + n, z - 8, z + 8, '#262f40', 'wall');
-  s.text('轉運站　公車月台', [26, 3.35, -5.98], 2.0, .3, 0, { bg: C.navy }); s.text('轉運站　公車月台', [38, 3.35, -5.98], 2.0, .3, 0, { bg: C.navy }); s.text('鯨尾站', [x1 - .03, 4.75, 0], 4.2, .8, 270, { bg: C.navy, bar: GOLD.mid });
+  [3, 9, 15.5, 22.5].forEach((x, k) => tree(g, x, -7.6, k)); [-1.5, 4.5, 10.5].forEach((z, k) => tree(g, 24, z, k + 6)); tree(far, 17, 17, 12);
+  towers(g, x0 - 24, 9, -27, 1, 3, 26); towers(far, x0 - 24, 7, 30, -1, 11, 24); for (const [n, z] of [[6, -2], [10, 14]]) far.box(40, 48, 0, 9 + n, z - 7, z + 7, '#262f40', 'wall');
+  for (let x = x0; x < x1; x += 2) r.box(x + .03, x + 1.97, h, h + .06, -4.3, x < 14 ? 4 : 12.8, (x / 2) % 2 ? GOLD.hi : GOLD.mid);
 }

@@ -2,20 +2,20 @@
 import { ZONES } from './layout.js';
 import { zoneHits, wellHits, areaOf, WG, EDGE, INSIDE } from './space.js';
 import { WELLS } from './layout.js';
-const S = .125, X0 = -12, Z0 = -63, W = 584, H = 576, BODY = .23; // 每格 12.5 公分
+const S = .125, X0 = -12, Z0 = -84, W = 512, H = 752, BODY = .23; // 每格 12.5 公分
 export class Nav {
   constructor(box) {
     this.rects = [...ZONES.flatMap((_, i) => zoneHits(i, box)), ...WELLS.flatMap(wellHits)]; this.box = box;
     // 每平方公尺記住附近有哪些長方形，查碰撞才快
     const bw = this.bw = Math.ceil(W * S), bh = Math.ceil(H * S); this.bins = Array.from({ length: bw * bh }, () => []); this.rects.forEach(r => { for (let i = Math.max(0, Math.floor(r[0] - X0 - .6)); i <= Math.min(bw - 1, Math.floor(r[1] - X0 + .6)); i++) for (let j = Math.max(0, Math.floor(r[2] - Z0 - .6)); j <= Math.min(bh - 1, Math.floor(r[3] - Z0 + .6)); j++) this.bins[j * bw + i].push(r); });
-    this.free = new Uint8Array(W * H); this.soft = new Uint8Array(W * H); const start = this.cell(24, ZONES[3].origin[2]); const block = new Uint8Array(W * H);
+    this.free = new Uint8Array(W * H); this.soft = new Uint8Array(W * H); const start = this.cell(17.5, ZONES[3].origin[2] + 8); const block = new Uint8Array(W * H);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = X0 + (i + .5) * S, z = Z0 + (j + .5) * S; let d = 9; for (const r of this.near(x, z)) d = Math.min(d, Math.hypot(x - Math.min(r[1], Math.max(r[0], x)), z - Math.min(r[3], Math.max(r[2], z)))); if (d < BODY) block[j * W + i] = 1; else this.soft[j * W + i] = d < .3 ? 14 : d < .45 ? 6 : d < .65 ? 2 : 0; }
     const q = [start]; this.free[start] = 1; while (q.length) { const c = q.pop(), i = c % W; for (const [n, ok] of [[c - 1, i > 0], [c + 1, i < W - 1], [c - W, c >= W], [c + W, c < W * (H - 1)]]) if (ok && !block[n] && !this.free[n]) { this.free[n] = 1; q.push(n); } }
     const lane = dir => { const b = new Uint8Array(W * H); for (const g of WG) for (const l of g.lanes) if (l.dir === dir) for (let j = 0; j < H; j++) { const z = Z0 + (j + .5) * S; if (z > g.b && z < g.a) for (let i = 0; i < W; i++) if (Math.abs(X0 + (i + .5) * S - l.x) < .7) b[j * W + i] = 1; } return b; };
-    this.down = this.field((x, z) => areaOf(x, z) === 0 && z > INSIDE, lane(1)); this.up = this.field((x, z) => z < ZONES[3].origin[2] - 8, lane(-1));
+    this.down = this.field((x, z) => areaOf(x, z) === 0 && z > INSIDE, lane(1)); this.up = this.field((x, z) => areaOf(x, z) === 3 && z > ZONES[3].origin[2] + 11.6, lane(-1));
   }
-  /** 某一區在 x 這個位置，從最北到最南可以走的範圍（柱子和小東西不算斷開） */
-  span(a, x) { const s = (this.spans ??= [0, 1, 2, 3].map(() => [])), k = Math.floor((x - X0) * 2); if (s[a][k]) return s[a][k]; const oz = ZONES[a].origin[2], X = X0 + (k + .5) / 2, scan = d => { let v = oz, gap = 0; for (let z = oz; Math.abs(z - oz) < 9; z += d) { if (this.ok(X, z) && areaOf(X, z) === a && (a || z < EDGE - .3)) { v = z; gap = 0; } else if ((gap += S) > 1.3) break; } return v; }; return s[a][k] = [scan(-S), scan(S)]; }
+  /** 在某一段走道（ZONES[a].legs[k]）的 v 位置，左右可以走的範圍（柱子和小東西不算斷開）；座標都是世界座標 */
+  span(a, k, v) { const g = ZONES[a].legs[k], oz = ZONES[a].origin[2], alongX = g[4] === 'x', s = (this.spans ??= {})[a * 9 + k] ??= [], n = Math.floor((v + 100) * 2); if (s[n]) return s[n]; const V = (n + .5) / 2 - 100, c = g[6] + (alongX ? oz : 0), lo = alongX ? g[2] + oz : g[0], hi = alongX ? g[3] + oz : g[1], scan = d => { let b = c, gap = 0; for (let t = c; t > lo && t < hi; t += d) { if (alongX ? this.ok(V, t) : this.ok(t, V)) { b = t; gap = 0; } else if ((gap += S) > 1.3) break; } return b; }; return s[n] = [scan(-S), scan(S)]; }
   cell(x, z) { return Math.floor((z - Z0) / S) * W + Math.floor((x - X0) / S); }
   near(x, z) { return this.bins[Math.floor(z - Z0) * this.bw + Math.floor(x - X0)] || []; }
   /** 附近 0.65 公尺內都沒有牆，不用檢查碰撞 */
@@ -32,6 +32,8 @@ export class Nav {
   }
   /** 把圓推出牆外；回傳有沒有碰到 */
   push(p, r) { let hit = false; for (let n = 0; n < 2; n++) for (const [a, b, c, d] of this.near(p.x, p.z)) { const x = Math.min(b, Math.max(a, p.x)), z = Math.min(d, Math.max(c, p.z)), ex = p.x - x, ez = p.z - z, q = ex * ex + ez * ez; if (q >= r * r) continue; hit = true; if (q > 1e-9) { const l = Math.sqrt(q); p.x = x + ex / l * r; p.z = z + ez / l * r; } else { const e = [p.x - a + r, b + r - p.x, p.z - c + r, d + r - p.z], m = Math.min(...e); if (m === e[0]) p.x = a - r; else if (m === e[1]) p.x = b + r; else if (m === e[2]) p.z = c - r; else p.z = d + r; } } return hit; }
+  /** 在某一區裡隨機找一個走得到的點；大的長方形機會大 */
+  spotIn(rnd, a) { const R = ZONES[a].rects, A = R.map(r => (r[1] - r[0]) * (r[3] - r[2])); let q = rnd() * A.reduce((a, b) => a + b, 0), k = 0; while (k < R.length - 1 && q > A[k]) q -= A[k++]; const o = ZONES[a].origin[2]; return this.spot(rnd, R[k][0] + .3, R[k][1] - .3, R[k][2] + o + .3, R[k][3] + o - .3); }
   /** 隨機找一個走得到的點 */
   spot(rnd, x0, x1, z0, z1) { for (let k = 0; k < 60; k++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (this.ok(x, z)) return [x, z]; } return null; }
 }
