@@ -1,0 +1,1612 @@
+{
+ "v": "906283d3",
+ "kb": 306,
+ "tris": 33930,
+ "note": "單位公尺。block 是擋路的長方形 [x0,x1,z0,z1]（節點自己的座標）；fade 擋鏡頭時可變透明；roof 是天花；text 是可以貼字的平面。貼圖座標是公尺，adBlank 和 screenGrad 是 0～1。",
+ "sets": {
+  "exit": [
+   [
+    "ex_portal_top",
+    0,
+    0
+   ],
+   [
+    "ex_emblem",
+    -3.35,
+    0.40199999999999997,
+    0,
+    4.34
+   ],
+   [
+    "ex_portal_side",
+    0,
+    0
+   ],
+   [
+    "ex_pillar_white",
+    0,
+    0
+   ],
+   [
+    "ex_shutter_up",
+    0,
+    0
+   ],
+   [
+    "ex_column_granite",
+    0,
+    0
+   ],
+   [
+    "ex_canopy",
+    0,
+    0
+   ],
+   [
+    "ex_megaphone",
+    -1.9,
+    -0.34,
+    -24,
+    3.03
+   ],
+   [
+    "ex_cctv",
+    -4.95,
+    0.4,
+    0,
+    3.5
+   ],
+   [
+    "ex_ceil_silver",
+    0,
+    -5.4,
+    0,
+    4.4
+   ],
+   [
+    "ex_column_gold",
+    -3.6,
+    -5.6
+   ],
+   [
+    "ex_column_gold",
+    3.6,
+    -5.6
+   ],
+   [
+    "ex_lobby_back",
+    0,
+    -9.9
+   ],
+   [
+    "ex_panel_white",
+    -4,
+    -3,
+    90
+   ],
+   [
+    "ex_panel_white",
+    4,
+    -3,
+    270
+   ],
+   [
+    "ex_panel_spark",
+    -4,
+    -7.6,
+    90
+   ],
+   [
+    "ex_panel_spark",
+    4,
+    -7.6,
+    270
+   ]
+  ]
+ },
+ "nodes": {
+  "ex_portal_top": {
+   "zh": "門楣：深色收邊、寶藍招牌、燈珠、白色大燈箱、黃色方塊、門洞頂板",
+   "size": [
+    10,
+    2.57,
+    1.3
+   ],
+   "min": [
+    -4.4,
+    3,
+    -0.9
+   ],
+   "max": [
+    5.6,
+    5.57,
+    0.4
+   ],
+   "tris": 2952,
+   "mats": [
+    "silverCeil",
+    "steelBeam",
+    "darkBronze",
+    "blueSign",
+    "yellowPaint",
+    "lineLight",
+    "ledString",
+    "whiteGloss",
+    "whiteSign",
+    "darkStone"
+   ],
+   "block": false,
+   "fade": true,
+   "text": {
+    "站名": {
+     "material": "blueSign",
+     "x": [
+      -4.2,
+      4.4
+     ],
+     "y": [
+      3.16,
+      3.94
+     ],
+     "z": 0.306,
+     "note": "照片裡字靠右：中文約在 x 0.4～3.2，英文小字接在右邊"
+    },
+    "出口數字": {
+     "material": "yellowPaint",
+     "x": [
+      4.66,
+      5.44
+     ],
+     "y": [
+      3.16,
+      3.94
+     ],
+     "z": 0.318
+    },
+    "白色燈箱": {
+     "x": [
+      -4.3,
+      5.4
+     ],
+     "y": [
+      4.2,
+      5.44
+     ],
+     "z": 0.406
+    },
+    "徽章": {
+     "node": "ex_emblem",
+     "x": -3.35,
+     "y": 4.33,
+     "z": 0.402
+    }
+   }
+  },
+  "ex_emblem": {
+   "zh": "自創鯨尾徽章（貼在白色燈箱左邊，可不放）",
+   "size": [
+    1,
+    1,
+    0.027
+   ],
+   "min": [
+    -0.5,
+    0,
+    0
+   ],
+   "max": [
+    0.5,
+    1,
+    0.027
+   ],
+   "tris": 202,
+   "mats": [
+    "steelBeam",
+    "blueSign",
+    "whiteGloss",
+    "yellowPaint"
+   ],
+   "block": false
+  },
+  "ex_portal_side": {
+   "zh": "門洞兩側：左邊白色收邊、右邊白色包柱",
+   "size": [
+    10,
+    3.03,
+    1.2
+   ],
+   "min": [
+    -4.4,
+    0,
+    -0.9
+   ],
+   "max": [
+    5.6,
+    3.03,
+    0.3
+   ],
+   "tris": 310,
+   "mats": [
+    "whiteGloss",
+    "steelBeam",
+    "darkBronze"
+   ],
+   "block": [
+    [
+     -4.4,
+     -4,
+     -0.25,
+     0.25
+    ],
+    [
+     4,
+     5.5,
+     -0.25,
+     0.25
+    ]
+   ]
+  },
+  "ex_pillar_white": {
+   "zh": "門洞中間白色包柱，中心在 x=2.2",
+   "size": [
+    1.1,
+    3.03,
+    0.502
+   ],
+   "min": [
+    1.65,
+    0,
+    -0.25
+   ],
+   "max": [
+    2.75,
+    3.03,
+    0.253
+   ],
+   "tris": 302,
+   "mats": [
+    "whiteGloss",
+    "steelBeam"
+   ],
+   "block": [
+    [
+     1.7,
+     2.7,
+     -0.25,
+     0.25
+    ]
+   ]
+  },
+  "ex_shutter_up": {
+   "zh": "收起的深色橫條鐵捲門（門洞兩跨，已對好位置）",
+   "size": [
+    7.9,
+    0.48,
+    0.1
+   ],
+   "min": [
+    -3.95,
+    2.55,
+    -0.67
+   ],
+   "max": [
+    3.95,
+    3.03,
+    -0.57
+   ],
+   "tris": 364,
+   "mats": [
+    "steelBeam",
+    "darkBronze"
+   ],
+   "block": false,
+   "fade": true
+  },
+  "ex_shutter_mod": {
+   "zh": "收起的橫條鐵捲門，4 公尺可接續，原點在吊點",
+   "size": [
+    4,
+    0.48,
+    0.1
+   ],
+   "min": [
+    -2,
+    -0.45,
+    -0.05
+   ],
+   "max": [
+    2,
+    0.03,
+    0.05
+   ],
+   "tris": 198,
+   "mats": [
+    "steelBeam",
+    "darkBronze"
+   ],
+   "block": false
+  },
+  "ex_column_granite": {
+   "zh": "左側深色花崗石柱 x -6～-4.4",
+   "size": [
+    1.6,
+    5.55,
+    0.9
+   ],
+   "min": [
+    -6,
+    0,
+    -0.5
+   ],
+   "max": [
+    -4.4,
+    5.55,
+    0.4
+   ],
+   "tris": 266,
+   "mats": [
+    "darkStone",
+    "granite"
+   ],
+   "block": [
+    [
+     -6,
+     -4.4,
+     -0.5,
+     0.4
+    ]
+   ],
+   "fade": true
+  },
+  "ex_wall_granite": {
+   "zh": "深色花崗石牆 4×5.5，可接續",
+   "size": [
+    4,
+    5.5,
+    0.01
+   ],
+   "min": [
+    -2,
+    0,
+    0.04
+   ],
+   "max": [
+    2,
+    5.5,
+    0.05
+   ],
+   "tris": 202,
+   "mats": [
+    "granite",
+    "darkStone"
+   ],
+   "block": false
+  },
+  "ex_megaphone": {
+   "zh": "大聲公，原點在吊點（建議 x=-1.9 y=3.03 z=-0.34、轉 -24 度）",
+   "size": [
+    0.4,
+    0.54,
+    0.396
+   ],
+   "min": [
+    -0.2,
+    -0.54,
+    -0.27
+   ],
+   "max": [
+    0.2,
+    0,
+    0.126
+   ],
+   "tris": 972,
+   "mats": [
+    "whiteGloss",
+    "steelBeam",
+    "darkBronze"
+   ],
+   "block": false
+  },
+  "ex_cctv": {
+   "zh": "槍型監視器，原點在牆面固定點（建議裝在石柱上 x=-4.95 y=3.3 z=0.41）",
+   "size": [
+    0.313,
+    0.352,
+    0.379
+   ],
+   "min": [
+    -0.129,
+    -0.13,
+    0
+   ],
+   "max": [
+    0.184,
+    0.222,
+    0.379
+   ],
+   "tris": 356,
+   "mats": [
+    "doorMetal",
+    "darkStone"
+   ],
+   "block": false
+  },
+  "ex_canopy": {
+   "zh": "門前大雨遮：香檳色大方格金屬板、圓嵌燈、灑水頭、外緣收邊。放在出口同一原點",
+   "size": [
+    11.64,
+    0.352,
+    8.57
+   ],
+   "min": [
+    -6.07,
+    5.518,
+    0.3
+   ],
+   "max": [
+    5.57,
+    5.87,
+    8.87
+   ],
+   "tris": 8540,
+   "mats": [
+    "champCeil",
+    "darkStone",
+    "downlight",
+    "whiteGloss"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_ceil_champ": {
+   "zh": "香檳色大方格天花 4.6×4.6，可雙向接續",
+   "size": [
+    4.6,
+    0.082,
+    4.6
+   ],
+   "min": [
+    -2.3,
+    -0.032,
+    -2.3
+   ],
+   "max": [
+    2.3,
+    0.05,
+    2.3
+   ],
+   "tris": 1954,
+   "mats": [
+    "champCeil",
+    "darkStone",
+    "downlight",
+    "whiteGloss"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_ceil_silver": {
+   "zh": "銀白亮面條天花整片 8×9，原點在底面中央",
+   "size": [
+    8,
+    0.058,
+    9
+   ],
+   "min": [
+    -4,
+    -0.008,
+    -4.5
+   ],
+   "max": [
+    4,
+    0.05,
+    4.5
+   ],
+   "tris": 3530,
+   "mats": [
+    "silverCeil",
+    "steelBeam",
+    "whiteGloss",
+    "downlight"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_column_gold": {
+   "zh": "金黃方柱 0.8 見方、高 4.4",
+   "size": [
+    0.84,
+    4.4,
+    0.84
+   ],
+   "min": [
+    -0.42,
+    0,
+    -0.42
+   ],
+   "max": [
+    0.42,
+    4.4,
+    0.42
+   ],
+   "tris": 110,
+   "mats": [
+    "steelBeam",
+    "yellowPaint"
+   ],
+   "block": [
+    [
+     -0.4,
+     0.4,
+     -0.4,
+     0.4
+    ]
+   ]
+  },
+  "ex_lobby_back": {
+   "zh": "小廳後牆 8×4.4：中間門洞 3.2×2.5，兩旁和上方黑底亮點，水晶燈柱，空白螢幕",
+   "size": [
+    8,
+    4.4,
+    0.201
+   ],
+   "min": [
+    -4,
+    0,
+    -0.1
+   ],
+   "max": [
+    4,
+    4.4,
+    0.101
+   ],
+   "tris": 718,
+   "mats": [
+    "steelBeam",
+    "sparkPanel",
+    "goldFrame",
+    "whiteGloss",
+    "lineLight",
+    "doorMetal",
+    "screenGrad"
+   ],
+   "block": [
+    [
+     -4,
+     -1.6,
+     0,
+     0.12
+    ],
+    [
+     1.6,
+     4,
+     0,
+     0.12
+    ]
+   ]
+  },
+  "ex_panel_spark": {
+   "zh": "黑底亮點面板 2.4×4.3，可並排",
+   "size": [
+    2.4,
+    4.3,
+    0.06
+   ],
+   "min": [
+    -1.2,
+    0,
+    0
+   ],
+   "max": [
+    1.2,
+    4.3,
+    0.06
+   ],
+   "tris": 56,
+   "mats": [
+    "steelBeam",
+    "sparkPanel"
+   ],
+   "block": false
+  },
+  "ex_spark_strip": {
+   "zh": "水晶燈柱 0.3×3.6，貼牆",
+   "size": [
+    0.28,
+    3.6,
+    0.05
+   ],
+   "min": [
+    -0.14,
+    0,
+    0
+   ],
+   "max": [
+    0.14,
+    3.6,
+    0.05
+   ],
+   "tris": 198,
+   "mats": [
+    "doorMetal",
+    "lineLight"
+   ],
+   "block": false
+  },
+  "ex_panel_white": {
+   "zh": "白色亮面板 3×3.6，中間空白燈箱、四周細光",
+   "size": [
+    3,
+    3.66,
+    0.116
+   ],
+   "min": [
+    -1.5,
+    0,
+    0
+   ],
+   "max": [
+    1.5,
+    3.66,
+    0.116
+   ],
+   "tris": 144,
+   "mats": [
+    "steelBeam",
+    "whiteGloss",
+    "doorMetal",
+    "adBlank",
+    "lineLight"
+   ],
+   "block": false
+  },
+  "ex_ceil_white": {
+   "zh": "灰白天花 7×3.9（七片剛好 27.3）：長方燈、黑色出風口、煙霧器、監視器，可前後接續",
+   "size": [
+    7,
+    0.091,
+    3.9
+   ],
+   "min": [
+    -3.5,
+    -0.085,
+    -1.95
+   ],
+   "max": [
+    3.5,
+    0.006,
+    1.95
+   ],
+   "tris": 890,
+   "mats": [
+    "whiteCeil",
+    "steelBeam",
+    "whiteGloss",
+    "rectLight",
+    "darkBronze",
+    "darkStone"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_ceil_gold": {
+   "zh": "轉角小廳亮面金黃天花整片 10×7：深灰壓條、細縫、圓燈和空白圓蓋",
+   "size": [
+    10,
+    0.04,
+    7
+   ],
+   "min": [
+    -5,
+    -0.028,
+    -3.5
+   ],
+   "max": [
+    5,
+    0.012,
+    3.5
+   ],
+   "tris": 4520,
+   "mats": [
+    "goldGlossCeil",
+    "steelBeam",
+    "yellowPaint",
+    "downlight"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_ceil_gold_mod": {
+   "zh": "亮面金黃天花 4×4.2，可左右前後接續",
+   "size": [
+    4,
+    0.04,
+    4.2
+   ],
+   "min": [
+    -2,
+    -0.028,
+    -2.1
+   ],
+   "max": [
+    2,
+    0.012,
+    2.1
+   ],
+   "tris": 1162,
+   "mats": [
+    "goldGlossCeil",
+    "steelBeam",
+    "yellowPaint",
+    "downlight"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_ceil_plank": {
+   "zh": "銀白細條天花 7×3.9 加細長燈（影片後段那種），可前後接續",
+   "size": [
+    7,
+    0.049,
+    3.9
+   ],
+   "min": [
+    -3.5,
+    -0.045,
+    -1.95
+   ],
+   "max": [
+    3.5,
+    0.004,
+    1.95
+   ],
+   "tris": 710,
+   "mats": [
+    "silverCeil",
+    "steelBeam",
+    "whiteGloss",
+    "rectLight"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_lamp_rect": {
+   "zh": "長方形燈 1.3×0.3（含框），吊在天花底面，原點在天花面",
+   "size": [
+    1.344,
+    0.022,
+    0.344
+   ],
+   "min": [
+    -0.672,
+    -0.022,
+    -0.172
+   ],
+   "max": [
+    0.672,
+    0,
+    0.172
+   ],
+   "tris": 26,
+   "mats": [
+    "whiteGloss",
+    "rectLight"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_lamp_slim": {
+   "zh": "細長燈 1.6×0.13，吊在天花底面，原點在天花面",
+   "size": [
+    1.644,
+    0.022,
+    0.174
+   ],
+   "min": [
+    -0.822,
+    -0.022,
+    -0.087
+   ],
+   "max": [
+    0.822,
+    0,
+    0.087
+   ],
+   "tris": 26,
+   "mats": [
+    "whiteGloss",
+    "rectLight"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_lamp_round": {
+   "zh": "圓燈（金黃外圈），吊在天花底面，原點在天花面",
+   "size": [
+    0.34,
+    0.016,
+    0.34
+   ],
+   "min": [
+    -0.17,
+    -0.016,
+    -0.17
+   ],
+   "max": [
+    0.17,
+    0,
+    0.17
+   ],
+   "tris": 222,
+   "mats": [
+    "yellowPaint",
+    "downlight",
+    "steelBeam"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_lamp_cover": {
+   "zh": "金黃圓蓋（沒有燈），吊在天花底面，原點在天花面",
+   "size": [
+    0.34,
+    0.016,
+    0.34
+   ],
+   "min": [
+    -0.17,
+    -0.016,
+    -0.17
+   ],
+   "max": [
+    0.17,
+    0,
+    0.17
+   ],
+   "tris": 126,
+   "mats": [
+    "yellowPaint",
+    "steelBeam"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_vent": {
+   "zh": "黑色條形出風口 1.2×0.13，吊在天花底面，原點在天花面",
+   "size": [
+    1.2,
+    0.02,
+    0.13
+   ],
+   "min": [
+    -0.6,
+    -0.02,
+    -0.065
+   ],
+   "max": [
+    0.6,
+    0,
+    0.065
+   ],
+   "tris": 120,
+   "mats": [
+    "steelBeam",
+    "darkBronze"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_smoke": {
+   "zh": "煙霧器，吊在天花底面，原點在天花面",
+   "size": [
+    0.124,
+    0.045,
+    0.121
+   ],
+   "min": [
+    -0.062,
+    -0.045,
+    -0.06
+   ],
+   "max": [
+    0.062,
+    0,
+    0.06
+   ],
+   "tris": 126,
+   "mats": [
+    "whiteGloss"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_dome_cam": {
+   "zh": "半球監視器，吊在天花底面，原點在天花面",
+   "size": [
+    0.12,
+    0.085,
+    0.117
+   ],
+   "min": [
+    -0.06,
+    -0.085,
+    -0.058
+   ],
+   "max": [
+    0.06,
+    0,
+    0.058
+   ],
+   "tris": 126,
+   "mats": [
+    "whiteGloss",
+    "darkStone"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_ceil_rail": {
+   "zh": "金黃天花的深灰壓條，沿 z 長 3.5，吊在天花底面，原點在天花面",
+   "size": [
+    0.11,
+    0.04,
+    3.5
+   ],
+   "min": [
+    -0.055,
+    -0.028,
+    -1.75
+   ],
+   "max": [
+    0.055,
+    0.012,
+    1.75
+   ],
+   "tris": 154,
+   "mats": [
+    "steelBeam"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_beam": {
+   "zh": "灰鋼樑和鐵捲門軌，沿 x 長 7、前後寬 1.1，貼在天花底面往下 0.24。+z 那側是白色天花，-z 是金黃天花",
+   "size": [
+    7,
+    0.235,
+    1.1
+   ],
+   "min": [
+    -3.5,
+    -0.235,
+    -0.55
+   ],
+   "max": [
+    3.5,
+    0,
+    0.55
+   ],
+   "tris": 996,
+   "mats": [
+    "whiteGloss",
+    "steelBeam",
+    "darkBronze",
+    "doorMetal",
+    "yellowPaint",
+    "goldFrame"
+   ],
+   "block": false,
+   "roof": true
+  },
+  "ex_shop_shutter_a": {
+   "zh": "店面 粉紅招牌帶",
+   "size": [
+    4,
+    3.1,
+    0.15
+   ],
+   "min": [
+    -2,
+    0,
+    0
+   ],
+   "max": [
+    2,
+    3.1,
+    0.15
+   ],
+   "tris": 370,
+   "mats": [
+    "doorMetal",
+    "steelBeam",
+    "shutter",
+    "darkBronze",
+    "signPink"
+   ],
+   "block": [
+    [
+     -2,
+     2,
+     0,
+     0.15
+    ]
+   ],
+   "text": {
+    "x": [
+     -1.85,
+     1.85
+    ],
+    "y": [
+     2.42,
+     3.04
+    ],
+    "z": 0.156
+   }
+  },
+  "ex_shop_shutter_b": {
+   "zh": "店面 白底細線招牌帶",
+   "size": [
+    4,
+    3.1,
+    0.152
+   ],
+   "min": [
+    -2,
+    0,
+    0
+   ],
+   "max": [
+    2,
+    3.1,
+    0.152
+   ],
+   "tris": 374,
+   "mats": [
+    "doorMetal",
+    "steelBeam",
+    "shutter",
+    "darkBronze",
+    "whiteSign",
+    "limeLight",
+    "signRed"
+   ],
+   "block": [
+    [
+     -2,
+     2,
+     0,
+     0.15
+    ]
+   ],
+   "text": {
+    "x": [
+     -1.85,
+     1.85
+    ],
+    "y": [
+     2.42,
+     3.04
+    ],
+    "z": 0.156
+   }
+  },
+  "ex_shop_shutter_c": {
+   "zh": "店面 暗紅褐招牌帶",
+   "size": [
+    4,
+    3.1,
+    0.15
+   ],
+   "min": [
+    -2,
+    0,
+    0
+   ],
+   "max": [
+    2,
+    3.1,
+    0.15
+   ],
+   "tris": 370,
+   "mats": [
+    "doorMetal",
+    "steelBeam",
+    "shutter",
+    "darkBronze",
+    "signRed"
+   ],
+   "block": [
+    [
+     -2,
+     2,
+     0,
+     0.15
+    ]
+   ],
+   "text": {
+    "x": [
+     -1.85,
+     1.85
+    ],
+    "y": [
+     2.42,
+     3.04
+    ],
+    "z": 0.156
+   }
+  },
+  "ex_shop_shutter_d": {
+   "zh": "店面 米色招牌帶",
+   "size": [
+    4,
+    3.1,
+    0.152
+   ],
+   "min": [
+    -2,
+    0,
+    0
+   ],
+   "max": [
+    2,
+    3.1,
+    0.152
+   ],
+   "tris": 372,
+   "mats": [
+    "doorMetal",
+    "steelBeam",
+    "shutter",
+    "darkBronze",
+    "signCream"
+   ],
+   "block": [
+    [
+     -2,
+     2,
+     0,
+     0.15
+    ]
+   ],
+   "text": {
+    "x": [
+     -1.85,
+     1.85
+    ],
+    "y": [
+     2.42,
+     3.04
+    ],
+    "z": 0.156
+   }
+  },
+  "ex_shop_top": {
+   "zh": "店面上方到天花的白色封板，y 3.1～4.3，寬 4，可接續",
+   "size": [
+    4,
+    1.2,
+    0.09
+   ],
+   "min": [
+    -2,
+    3.1,
+    0
+   ],
+   "max": [
+    2,
+    4.3,
+    0.09
+   ],
+   "tris": 32,
+   "mats": [
+    "whiteGloss",
+    "steelBeam"
+   ],
+   "block": false
+  },
+  "ex_wall_gold": {
+   "zh": "金黃烤漆牆 4×4.3，可接續",
+   "size": [
+    4,
+    4.3,
+    0.04
+   ],
+   "min": [
+    -2,
+    0,
+    0
+   ],
+   "max": [
+    2,
+    4.3,
+    0.04
+   ],
+   "tris": 112,
+   "mats": [
+    "steelBeam",
+    "yellowPaint"
+   ],
+   "block": false
+  },
+  "ex_wall_gold_w2": {
+   "zh": "金黃烤漆牆 2×4.3",
+   "size": [
+    2,
+    4.3,
+    0.04
+   ],
+   "min": [
+    -1,
+    0,
+    0
+   ],
+   "max": [
+    1,
+    4.3,
+    0.04
+   ],
+   "tris": 80,
+   "mats": [
+    "steelBeam",
+    "yellowPaint"
+   ],
+   "block": false
+  },
+  "ex_wall_gold_w1": {
+   "zh": "金黃烤漆牆 1×4.3",
+   "size": [
+    1,
+    4.3,
+    0.04
+   ],
+   "min": [
+    -0.5,
+    0,
+    0
+   ],
+   "max": [
+    0.5,
+    4.3,
+    0.04
+   ],
+   "tris": 48,
+   "mats": [
+    "steelBeam",
+    "yellowPaint"
+   ],
+   "block": false
+  },
+  "ex_lime": {
+   "zh": "黃綠燈帶 4×0.5，可接續；原點在燈帶底邊（建議離地 2.5）",
+   "size": [
+    4,
+    0.5,
+    0.14
+   ],
+   "min": [
+    -2,
+    0,
+    0
+   ],
+   "max": [
+    2,
+    0.5,
+    0.14
+   ],
+   "tris": 30,
+   "mats": [
+    "doorMetal",
+    "limeLight"
+   ],
+   "block": false,
+   "text": {
+    "x": [
+     -1.9,
+     1.9
+    ],
+    "y": [
+     0.05,
+     0.45
+    ],
+    "z": 0.146
+   }
+  },
+  "ex_lime_end": {
+   "zh": "黃綠燈帶端蓋，放在燈帶兩端（x 往外 0.05）",
+   "size": [
+    0.05,
+    0.5,
+    0.15
+   ],
+   "min": [
+    0,
+    0,
+    0
+   ],
+   "max": [
+    0.05,
+    0.5,
+    0.15
+   ],
+   "tris": 30,
+   "mats": [
+    "doorMetal"
+   ],
+   "block": false
+  },
+  "ex_door_dark": {
+   "zh": "深灰色雙開門含框 2.3×2.8",
+   "size": [
+    2.3,
+    2.8,
+    0.112
+   ],
+   "min": [
+    -1.15,
+    0,
+    0
+   ],
+   "max": [
+    1.15,
+    2.8,
+    0.112
+   ],
+   "tris": 664,
+   "mats": [
+    "steelBeam",
+    "darkBronze",
+    "doorMetal"
+   ],
+   "block": [
+    [
+     -1.15,
+     1.15,
+     0,
+     0.1
+    ]
+   ]
+  },
+  "ex_wall_grey": {
+   "zh": "灰色退縮牆 4×4.3（門旁那段），可接續",
+   "size": [
+    4,
+    4.3,
+    0.035
+   ],
+   "min": [
+    -2,
+    0,
+    0
+   ],
+   "max": [
+    2,
+    4.3,
+    0.035
+   ],
+   "tris": 24,
+   "mats": [
+    "steelBeam",
+    "whiteCeil"
+   ],
+   "block": false
+  },
+  "ex_adframe": {
+   "zh": "空白直式燈箱 1.5×2.1，原點在燈箱底邊（建議離地 0.8）",
+   "size": [
+    1.5,
+    2.1,
+    0.1
+   ],
+   "min": [
+    -0.75,
+    0,
+    0
+   ],
+   "max": [
+    0.75,
+    2.1,
+    0.1
+   ],
+   "tris": 82,
+   "mats": [
+    "doorMetal",
+    "adBlank"
+   ],
+   "block": false,
+   "text": {
+    "x": [
+     -0.69,
+     0.69
+    ],
+    "y": [
+     0.06,
+     2.04
+    ],
+    "z": 0.074
+   }
+  },
+  "ex_adframe_w": {
+   "zh": "空白橫式燈箱 2.4×1.5",
+   "size": [
+    2.4,
+    1.5,
+    0.1
+   ],
+   "min": [
+    -1.2,
+    0,
+    0
+   ],
+   "max": [
+    1.2,
+    1.5,
+    0.1
+   ],
+   "tris": 82,
+   "mats": [
+    "doorMetal",
+    "adBlank"
+   ],
+   "block": false,
+   "text": {
+    "x": [
+     -1.14,
+     1.14
+    ],
+    "y": [
+     0.06,
+     1.44
+    ],
+    "z": 0.074
+   }
+  },
+  "ex_column_round": {
+   "zh": "銀色圓柱 直徑 0.9、高 4.3，中間一圈空白燈箱和藍帶",
+   "size": [
+    0.924,
+    4.3,
+    0.924
+   ],
+   "min": [
+    -0.462,
+    0,
+    -0.462
+   ],
+   "max": [
+    0.462,
+    4.3,
+    0.462
+   ],
+   "tris": 616,
+   "mats": [
+    "steelBeam",
+    "doorMetal",
+    "stationBand",
+    "whiteGloss"
+   ],
+   "block": [
+    [
+     -0.45,
+     0.45,
+     -0.45,
+     0.45
+    ]
+   ]
+  },
+  "ex_corner_out": {
+   "zh": "外轉角收邊，高 4.3。原點在兩面牆的交角，牆在 -x 側（面向 +z）和 -z 側（面向 +x）",
+   "size": [
+    0.16,
+    4.3,
+    0.16
+   ],
+   "min": [
+    -0.11,
+    0,
+    -0.11
+   ],
+   "max": [
+    0.05,
+    4.3,
+    0.05
+   ],
+   "tris": 16,
+   "mats": [
+    "doorMetal"
+   ],
+   "block": false
+  },
+  "ex_corner_in": {
+   "zh": "內轉角收邊，高 4.3。原點在兩面牆的交角，牆面向 +z（在 -x 側）和 -x（在 +z 側）",
+   "size": [
+    0.062,
+    4.3,
+    0.062
+   ],
+   "min": [
+    -0.102,
+    0,
+    0.04
+   ],
+   "max": [
+    -0.04,
+    4.3,
+    0.102
+   ],
+   "tris": 20,
+   "mats": [
+    "doorMetal"
+   ],
+   "block": false
+  },
+  "ex_end_cap": {
+   "zh": "牆端收邊柱 0.16 寬、高 4.3，x -0.08～0.08，蓋住兩種牆的交界",
+   "size": [
+    0.16,
+    4.3,
+    0.16
+   ],
+   "min": [
+    -0.08,
+    0,
+    0
+   ],
+   "max": [
+    0.08,
+    4.3,
+    0.16
+   ],
+   "tris": 10,
+   "mats": [
+    "doorMetal"
+   ],
+   "block": false
+  },
+  "ex_ceil_edge": {
+   "zh": "牆和天花交界的收邊條 4 公尺，可接續。原點在牆面和天花的交線",
+   "size": [
+    4,
+    0.1,
+    0.12
+   ],
+   "min": [
+    -2,
+    -0.1,
+    0
+   ],
+   "max": [
+    2,
+    0,
+    0.12
+   ],
+   "tris": 14,
+   "mats": [
+    "whiteGloss"
+   ],
+   "block": false
+  },
+  "ex_skirt": {
+   "zh": "深灰踢腳 4 公尺，可接續",
+   "size": [
+    4,
+    0.12,
+    0.05
+   ],
+   "min": [
+    -2,
+    0,
+    0
+   ],
+   "max": [
+    2,
+    0.12,
+    0.05
+   ],
+   "tris": 6,
+   "mats": [
+    "steelBeam"
+   ],
+   "block": false
+  }
+ }
+}
