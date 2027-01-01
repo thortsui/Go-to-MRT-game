@@ -27,6 +27,7 @@ export const GATES = { x: 30, dir: -1 }, BOOTH = [29, 31, 4.05, 5.5];
 /** 穿堂中央的挑空（看得到下面）和旁邊的電梯；月台中央往上的手扶梯座 */
 export const VOID = [9, 24.4, -2.4, 2.4], LIFT = [24.4, 26.2, -.95, .95], STAIR = [19.6, 25.6, -.8, .8];
 /** 出口廊道的圓柱 [x, z] */
+export const COL_R = .22; // 圓柱半徑：細一點，轉彎時才不會擋住玩家
 export const COLS = [[9, -2.7], [9, 2.7], [15.2, 2.9]];
 
 function platform() {
