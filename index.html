@@ -31,26 +31,44 @@
   <form class="card" autocomplete="off">
     <label for="name">你的名字</label>
     <input id="name" maxlength="8" placeholder="可不填" enterkeyhint="done" spellcheck="false">
-    <button type="button" id="bmatch" class="big off" aria-disabled="true"><b>自由配對</b><span>尚未開放</span></button>
-    <div class="row two"><button type="button" id="bhost" class="big off" aria-disabled="true"><b>開房間</b><span>尚未開放</span></button><button type="button" id="bsolo" class="big go"><b>電腦模式</b><span>現在可以玩</span></button></div>
-    <div class="or"><span>或輸入房號加入</span></div>
+    <div id="invited" class="col" hidden><p>朋友邀你加入房間 <b id="icode"></b></p><button type="button" id="bjoin2" class="big go"><b>加入房間</b></button><button type="button" id="bnojoin" class="ghost">不加入，看其他玩法</button></div>
+    <div id="normal" class="col">
+    <button type="button" id="bsolo" class="big go"><b>單人模式</b><span>計時賽，100 秒內趕上末班車</span></button>
+    <div class="row two"><button type="button" id="bhost" class="big"><b>開房間</b><span id="thost">現在可以加電腦</span></button><button type="button" id="bmatch" class="big off" aria-disabled="true"><b>自由配對</b><span id="tmatch">尚未開放</span></button></div>
+    <div class="or"><span id="tcode">或輸入房號加入（尚未開放）</span></div>
     <div class="row"><input id="code" inputmode="numeric" placeholder="6 位數房號" aria-label="房號" disabled><button type="button" id="bjoin" class="off" aria-disabled="true">加入</button></div>
-    <p class="hint">連線功能尚未開放，目前先玩「電腦模式」：你和 7 個電腦對手搶上末班車。</p>
+    </div>
   </form>
-  <a class="link" href="preview.html"><span>只逛車站</span><span>（場景預覽）</span></a>
+  <div class="links"><button type="button" id="brank" class="link">排行榜</button><a class="link" href="preview.html">只逛車站</a></div>
 </main>
 
 <main id="solo" class="screen scroll" hidden>
-  <section class="card"><h2>選造型</h2><div id="skins" role="radiogroup" aria-label="造型"></div>
+  <section class="card"><h2>單人模式</h2><p>只有你和滿站的路人，跟時間比賽。<span class="nb">這台裝置最佳：<b id="sbest"></b></span></p><h2>選造型</h2><div class="skins" role="radiogroup" aria-label="造型"></div>
     <h2>怎麼玩</h2>
-    <ul><li>12:10 出發，<b>01:00 前走進車廂</b>就成功。遊戲 1 分鐘是 2 秒，一局 100 秒。</li><li><b class="k">雨傘</b>收起來當棍子。往左右拖是把人撥到旁邊，往前拖是戳開；慢慢撥，人才會讓開。</li><li><b class="k">擠</b>前面沒人就往前衝；撞到人會被擋住，這時<b>繼續往前推</b>，人群會慢慢讓開。會用掉體力，停下不擠才會恢復。</li><li>擠到別的玩家，會把對方推開。</li><li>地上的橘色箭頭指著往車廂的方向。</li></ul>
-    <p class="hint" id="keys"></p>
-    <div class="row foot"><button type="button" id="sback" class="ghost">返回</button><button type="button" id="sstart" class="big go"><b>開始遊戲</b></button></div></section>
+    <ul class="how"><li>12:10 出發，<b>01:00 前走進車廂</b>就成功。遊戲 1 分鐘是 2 秒，一局 100 秒。</li><li><b class="k">雨傘</b>收起來當棍子。往左右拖是把人撥到旁邊，往前拖是戳開；慢慢撥，人才會讓開。</li><li><b class="k">擠</b>前面沒人就往前衝；撞到人會被擋住，這時<b>繼續往前推</b>，人群會慢慢讓開。會用掉體力，停下不擠才會恢復。</li><li>地上的橘色箭頭指著往車廂的方向。</li></ul>
+    <p class="hint keys"></p><p class="hint" id="sname" hidden></p>
+    <div class="row foot"><button type="button" id="sback" class="ghost">返回</button><button type="button" id="sstart" class="big go"><b>開始計時</b></button></div></section>
 </main>
 
+<main id="room" class="screen" hidden>
+  <div class="scroll"><div class="cards">
+    <section class="card"><h2>邀朋友</h2><div class="invite" id="ron" hidden><div class="qr" id="rqr"></div><div class="col"><p>房號 <b id="rcode"></b></p><button type="button" id="rcopy" class="ghost">複製連結</button></div></div><div class="invite" id="roff"><div class="qr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg></div><p><b>邀朋友尚未開放</b><br>QR Code、房號和複製連結要等連線功能做好。現在可以先加電腦一起玩。</p></div><p id="rmsg" role="status" hidden></p><h2>選造型</h2><div class="skins" role="radiogroup" aria-label="造型"></div></section>
+    <section class="card"><h2>玩家名單　<span id="rnum"></span></h2><ol id="seats"></ol><div id="botbox" class="col"><button type="button" id="rfill" class="fill">全部加電腦</button><div class="step"><button type="button" id="rless" aria-label="少一個電腦">−</button><span>電腦 <b id="rbots">0</b> 個</span><button type="button" id="rmore" aria-label="多一個電腦">＋</button></div></div><p class="hint">一間最多 8 人，玩家之間可以互相擠。</p></section>
+  </div></div>
+  <div class="row bottom"><button type="button" id="rleave" class="ghost">離開</button><button type="button" id="rhow" class="ghost">玩法</button><button type="button" id="rstart" class="big go"><b>開始遊戲</b></button></div>
+</main>
+
+<main id="rank" class="screen scroll" hidden>
+  <section class="card"><h2>單人模式排行榜</h2>
+    <h3>這台裝置最快的 10 次</h3><p class="hint" id="lnone">還沒有成績，先玩一局「單人模式」。</p><ol id="llist" class="ranks"></ol>
+    <h3>網路前 100 名</h3><p class="hint" id="wmsg" role="status"></p><ol id="wme" class="ranks"></ol><ol id="wlist" class="ranks"></ol>
+    <div class="row two foot"><button type="button" id="kback" class="ghost">返回</button><button type="button" id="kagain" class="ghost">重新整理</button></div></section>
+</main>
+
+<div id="how" class="veil scroll" role="dialog" aria-modal="true" aria-label="玩法" hidden><div class="card"><h2>怎麼玩</h2><div id="howbox"></div><p>擠到別的玩家，會把對方推開。</p><p class="hint keys"></p><div class="row two foot"><button type="button" id="hclose" class="big go"><b>知道了</b></button></div></div></div>
 <div id="pause" class="veil scroll" role="dialog" aria-modal="true" aria-label="暫停" hidden><div class="card"><h2>暫停</h2><div class="opt"><span>畫質</span><div id="quality" class="seg"><button type="button" data-q="-1">自動</button><button type="button" data-q="2">高</button><button type="button" data-q="1">中</button><button type="button" data-q="0">低</button></div></div>
   <button type="button" id="pgo" class="big go"><b>繼續</b></button><div class="row two"><button type="button" id="pagain" class="ghost">重新開始</button><button type="button" id="pexit" class="ghost">回首頁</button></div></div></div>
-<div id="result" class="veil scroll" role="dialog" aria-modal="true" aria-label="結果" hidden><div class="card"><h2 id="rtitle"></h2><p id="rsub"></p><ol id="rows"></ol><div class="row two foot"><button type="button" id="rexit" class="ghost">回首頁</button><button type="button" id="ragain" class="big go"><b>再玩一次</b></button></div></div></div>
+<div id="result" class="veil scroll" role="dialog" aria-modal="true" aria-label="結果" hidden><div class="card"><h2 id="rtitle"></h2><p id="rsub"></p><dl id="times" hidden><div><dt>本次</dt><dd id="tnow"></dd></div><div><dt>最佳</dt><dd id="tbest"></dd></div><div><dt id="tword">差</dt><dd id="tdiff"></dd></div></dl><p id="rnet" role="status" hidden></p><button type="button" id="rretry" class="ghost" hidden>再上傳一次</button><ol id="rows"></ol><div class="row two foot"><button type="button" id="rexit" class="ghost">回首頁</button><button type="button" id="rboard" class="ghost">排行榜</button><button type="button" id="ragain" class="big go"><b>再來一次</b></button></div></div></div>
 <div id="load" class="veil"><div class="card"><h2 id="ltext">準備中</h2><i class="bar"><u></u></i></div></div>
 <nav id="tools"><button type="button" id="bfull" aria-label="全螢幕"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button type="button" id="bmute" aria-label="靜音"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path class="w" d="M16.5 9q2 3 0 6M19 6.5q4 5.5 0 11"/><path class="m" d="m17 9.5 5 5m0-5-5 5"/></svg></button><button type="button" id="bpause" aria-label="暫停" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></nav>
 <div id="toast" role="status"></div>
