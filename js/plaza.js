@@ -23,10 +23,10 @@ export function plaza(Z, g, r, s, C, far, wallAt, out) {
   const { x0, x1, h } = Z;
   // 2 號出口立面：門的那一面，加高擋住後面的手扶梯井；百貨那一側是整面的玻璃金牆
   wallAt([2, 4, 2, -4], 6.6, 'stationWall', false); g.face('stationBand', [2, 4, 2, -4], 5.1, { y: 3.6, off: .014 }); wallAt([12.4, 4, 2, 4], h, 'mallWall', false); wallAt([12.4, 12.9, 12.4, 4], h, 'mallWall', false);
-  s.text('鯨尾站', [2.05, 4.35, 0], 4.2, .9, 90, { bg: C.navy, bar: GOLD.mid }); s.text('２', [2.05, 4.35, 3], .9, .9, 90, { bg: '#f0bf2f', fg: '#2b2b2b' });
+  s.text('鯨尾站', [2.05, 3.94, 0], 3.2, .66, 90, { bg: C.navy, bar: GOLD.mid }); s.text('２', [2.05, 3.94, 2.3], .66, .66, 90, { bg: '#f0bf2f', fg: '#2b2b2b' });
   for (const q of [-4, 4]) g.mbox('goldFrame', 2, 2.35, 0, 6.6, q - .2, q + .2);
   // 百貨大樓的上半部：深色樓板、整排亮著金光的窗
-  g.box(2, 12.4, 4, 4.5, 3.9, 13, '#3a352c', 'wall').box(2, 12.3, 4.5, 15, 4.1, 13, '#2b2f38', 'wall'); for (let y = 5; y < 14; y += 2.5) { for (let x = 2.5; x < 12; x += 1.25) { const v = rnd(x, y); if (v > .3) g.quad([x + 1.05, y, 4.07], [x, y, 4.07], [x, y + 1.7, 4.07], [x + 1.05, y + 1.7, 4.07], v > .7 ? '#e7b75c' : '#a67a38', 'lamp'); } for (let z = 4.5; z < 12.4; z += 1.25) { const v = rnd(z, y, 3); if (v > .3) g.quad([12.33, y, z + 1.05], [12.33, y, z], [12.33, y + 1.7, z], [12.33, y + 1.7, z + 1.05], v > .7 ? '#e7b75c' : '#a67a38', 'lamp'); } }
+  g.box(2, 12.4, h, h + .4, 3.9, 13, '#3a352c', 'wall').box(2, 12.3, h + .4, 15, 4.1, 13, '#2b2f38', 'wall'); for (let y = 5.3; y < 14; y += 2.5) { for (let x = 2.5; x < 12; x += 1.25) { const v = rnd(x, y); if (v > .3) g.quad([x + 1.05, y, 4.07], [x, y, 4.07], [x, y + 1.7, 4.07], [x + 1.05, y + 1.7, 4.07], v > .7 ? '#e7b75c' : '#a67a38', 'lamp'); } for (let z = 4.5; z < 12.4; z += 1.25) { const v = rnd(z, y, 3); if (v > .3) g.quad([12.33, y, z + 1.05], [12.33, y, z], [12.33, y + 1.7, z], [12.33, y + 1.7, z + 1.05], v > .7 ? '#e7b75c' : '#a67a38', 'lamp'); } }
   // 露天的幾側：花台、金柱、邊梁和燈串
   for (let x = 2.4; x < 20; x += 3.8) planter(g, x, x + 3.6, -4.55, -4.05); for (let z = -4; z < 13; z += 4) planter(g, 21.05, 21.55, z + .05, Math.min(13.8, z + 3.95)); planter(g, 14.05, 20.95, 13.85, 14.35); for (const z of [4.5, 9.2]) planter(g, 13.4, 13.95, z, z + 4.5); planter(g, 12.5, 13.95, 4.05, 4.4);
   for (const x of [6, 10, 14, 18]) post(g, x, -4.3, h); for (const z of [-4.3, 0, 4.5, 9, 13.9]) post(g, 21.3, z, h); for (const z of [4.25, 9.05, 13.9]) post(g, 13.7, z, h); for (const [x, z] of COLS) g.cyl(x, z, .4, 0, h, GOLD.hi, 'plastic').cyl(x, z, .43, 0, .16, GOLD.lo, 'plastic').cyl(x, z, .46, h - .2, h, GOLD.mid, 'plastic').cyl(x, z, .41, 2.34, 2.4, GOLD.lamp, 'lamp');
@@ -36,5 +36,4 @@ export function plaza(Z, g, r, s, C, far, wallAt, out) {
   for (let x = x0 - 20; x < x1 + 10; x += 5) g.box(x, x + 2.4, -.03, -.022, -18.1, -17.95, '#b9b6ab', 'wall');
   [3, 9, 15.5, 22.5].forEach((x, k) => tree(g, x, -7.6, k)); [-1.5, 4.5, 10.5].forEach((z, k) => tree(g, 24, z, k + 6)); tree(far, 17, 17, 12);
   towers(g, x0 - 24, 9, -27, 1, 3, 26); towers(far, x0 - 24, 7, 30, -1, 11, 24); for (const [n, z] of [[6, -2], [10, 14]]) far.box(40, 48, 0, 9 + n, z - 7, z + 7, '#262f40', 'wall');
-  for (let x = x0; x < x1; x += 2) r.box(x + .03, x + 1.97, h, h + .06, -4.3, x < 14 ? 4 : 12.8, (x / 2) % 2 ? GOLD.hi : GOLD.mid);
 }

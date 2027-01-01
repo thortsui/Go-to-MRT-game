@@ -40,7 +40,8 @@ export class World {
   #pose(p, k, a) { const [, x, zz, rot = 0, y = 0] = p.l[k], A = new T.Matrix4().makeRotationY(rot * D2).setPosition(x, y, zz), B = p.mv[1] ? new T.Matrix4().makeTranslation(...p.piv).multiply(new T.Matrix4().makeRotationY(p.mv[1] * D2 * a)).multiply(new T.Matrix4().makeTranslation(-p.piv[0], -p.piv[1], -p.piv[2])) : new T.Matrix4().makeTranslation(p.mv[0] * a, 0, 0); p.im.setMatrixAt(k, A.multiply(B)); p.im.instanceMatrix.needsUpdate = true; }
   #dispose(o) { o.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (m.name === 'shell_sign') { m.material.map.dispose(); m.material.dispose(); } if (m.isInstancedMesh) m.dispose(); } }); }
   unload(i) { const z = this.zones[i]; if (!z || z.state === 'none') return; z.tok = null; z.job = null; if (z.group) { this.scene.remove(z.group); this.#dispose(z.group); } z.group = null; z.state = 'none'; z.p = 0; z.col = []; z.parts = []; z.gates = []; }
-  setRoof(z, on) { if (!z.roof) return; z.roof.visible = on; const g = z.roof.parent; g?.children.forEach(o => { if (o.userData.roof) o.visible = on; }); }
+  /** on：車廂頂；ceil：天花（遊戲中也看得到，只有總覽藏起來） */
+  setRoof(z, on, ceil = true) { if (!z.roof) return; z.roof.visible = ceil; const g = z.roof.parent; g?.children.forEach(o => { if (o.userData.roof) o.visible = on; }); }
   /** 每幀：area 是 {t:'zone'|'well', i}；p 是玩家世界座標 */
   update(dt, area, p, overview) {
     this.time += dt; if (overview) { this.wells.forEach(w => { w.root.visible = true; w.move(this.time * ESC_SPEED / 1.15); }); return; }
