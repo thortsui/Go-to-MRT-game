@@ -45,7 +45,7 @@
 <main id="solo" class="screen scroll" hidden>
   <section class="card"><h2>單人模式</h2><p>只有你和滿站的路人，跟時間比賽。<span class="nb">這台裝置最佳：<b id="sbest"></b></span></p><h2>選造型</h2><div class="skins" role="radiogroup" aria-label="造型"></div>
     <h2>怎麼玩</h2>
-    <ul class="how"><li>12:10 出發，<b>01:00 前走進車廂</b>就成功。遊戲 1 分鐘是 2 秒，一局 100 秒。</li><li><b class="k">雨傘</b>一直指著你的正前方。往前拖是<b>戳</b>：戳進人和人的縫裡，會撐開一個洞，趕快擠過去。往右拖就往右揮，把正前方的人帶開一點；被別人卡住就揮不動。</li><li><b class="k">擠</b>前面沒人就往前衝；撞到人會被擋住，這時<b>繼續往前推</b>，人群會慢慢讓開。一直連按反而更慢。</li><li>背後會有一波波人潮湧上來，把你往旁邊擠，還會把空隙填滿。</li><li>地上的橘色箭頭指著往車廂的方向。</li></ul>
+    <ul class="how"><li>12:10 出發，<b>01:00 前走進車廂</b>就成功。遊戲 1 分鐘是 2 秒，一局 100 秒。</li><li><b class="k">雨傘</b>一直指著你的正前方。往前拖是<b>戳</b>：戳進人和人的縫裡，會撐開一個洞，趕快擠過去。往右拖就往右揮，把正前方的人推開。<b>同一個人被打到第三下，就會飛出去。</b></li><li><b class="k">擠</b>前面沒人就往前衝；撞到人會被擋住，這時<b>繼續往前推</b>，人群會慢慢讓開。一直連按反而更慢。</li><li>背後會有一波波人潮湧上來，把你往旁邊擠，還會把空隙填滿。</li><li>地上的橘色箭頭指著往車廂的方向。</li></ul>
     <p class="hint keys"></p><p class="hint" id="sname" hidden></p>
     <div class="row foot"><button type="button" id="sback" class="ghost">返回</button><button type="button" id="sstart" class="big go"><b>開始計時</b></button></div></section>
 </main>
@@ -65,7 +65,7 @@
     <div class="row two foot"><button type="button" id="kback" class="ghost">返回</button><button type="button" id="kagain" class="ghost">重新整理</button></div></section>
 </main>
 
-<div id="how" class="veil scroll" role="dialog" aria-modal="true" aria-label="玩法" hidden><div class="card"><h2>怎麼玩</h2><div id="howbox"></div><p>擠到別的玩家，會把對方推開。</p><p>按「開傘」把附近的人全部彈飛，10 秒用一次。雨傘搖桿左右快甩，也能把碰到的人打飛。</p><p class="hint keys"></p><div class="row two foot"><button type="button" id="hclose" class="big go"><b>知道了</b></button></div></div></div>
+<div id="how" class="veil scroll" role="dialog" aria-modal="true" aria-label="玩法" hidden><div class="card"><h2>怎麼玩</h2><div id="howbox"></div><p>擠到別的玩家，會把對方推開。</p><p>按「開傘」把附近的人全部彈飛，10 秒用一次。同一個人被雨傘打到第三下，也會飛出去。</p><p class="hint keys"></p><div class="row two foot"><button type="button" id="hclose" class="big go"><b>知道了</b></button></div></div></div>
 <div id="pause" class="veil scroll" role="dialog" aria-modal="true" aria-label="暫停" hidden><div class="card"><h2>暫停</h2><div class="opt"><span>畫質</span><div id="quality" class="seg"><button type="button" data-q="-1">自動</button><button type="button" data-q="2">高</button><button type="button" data-q="1">中</button><button type="button" data-q="0">低</button></div></div>
   <button type="button" id="pgo" class="big go"><b>繼續</b></button><div class="row two"><button type="button" id="pagain" class="ghost">重新開始</button><button type="button" id="pexit" class="ghost">回首頁</button></div></div></div>
 <div id="result" class="veil scroll" role="dialog" aria-modal="true" aria-label="結果" hidden><div class="card"><h2 id="rtitle"></h2><p id="rsub"></p><dl id="times" hidden><div><dt>本次</dt><dd id="tnow"></dd></div><div><dt>最佳</dt><dd id="tbest"></dd></div><div><dt id="tword">差</dt><dd id="tdiff"></dd></div></dl><p id="rnet" role="status" hidden></p><button type="button" id="rretry" class="ghost" hidden>再上傳一次</button><ol id="rows"></ol><div class="row two foot"><button type="button" id="rexit" class="ghost">回首頁</button><button type="button" id="rboard" class="ghost">排行榜</button><button type="button" id="ragain" class="big go"><b>再來一次</b></button></div></div></div>

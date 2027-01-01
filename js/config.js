@@ -53,11 +53,12 @@ export const OPEN = {
   lead: .55,                   // 剛開完傘的 1.2 秒內，自己往前走剩幾成（收傘、站穩）
   well: .45,                   // 手扶梯上範圍和距離打幾折
 };
-/** 猛甩雨傘把人打飛。使用者決定要有；數字是建議 */
+/** 用傘把人打飛。使用者決定：同一個人要被打到三下才會飛；其他數字是建議 */
 export const FLICK = {
   side: .15, mid: .11, swap: .24, // 搖桿從一側甩到另一側、從中間甩到底、鍵盤左右交替，要在幾秒內完成
   turn: 16, keep: .22,  // 甩的時候傘最快轉多快（弧度/秒）、持續幾秒
-  max: 3, gap: .5,      // 一下最多打飛幾人、兩次打飛至少隔幾秒
+  need: 3, forget: 6,   // 被傘打幾下才飛、幾秒沒再被打就重算
+  max: 3, gap: .5,      // 猛甩一下最多算到幾人、兩次猛甩至少隔幾秒
   far: [2.4, 1.6], h: [2.1, 1.5], time: [.65, .85], down: 1.15, // 人擠人時要高過別人的頭才看得到
 };
 /** 飛起來的人：落地後幾秒內不會再被打飛；玩家落地後多久能動 */
@@ -66,7 +67,7 @@ export const AIR = { safe: 2, up: .4 };
 export const SCARE = {
   tap: .48, more: .35, calm: .3, // 被傘打到一下的程度、短時間內每多一下加多少、每秒消退多少
   hit: .9, near: .42, // 衝刺撞到的人、旁邊很近的人
-  cool: .7,          // 同一個人隔幾秒才會再嚇到
+  cool: .4,          // 同一個人隔幾秒才會再嚇到：第一下小嚇、第二下大嚇、第三下飛
   back: .1,          // 被衝刺撞到往後縮幾公尺
 };
 /** 從背後湧上來的人潮。使用者決定要有，數字都是建議。時間和方向只看比賽時間與座位，所以連線時兩邊算出來一樣 */
@@ -107,7 +108,7 @@ export const NAMES = ['小鯨', '阿海', '浪浪', '珊珊', '豆花', '米糕'
 export const clockText = t => { const m = GAME.clock0 + Math.floor(Math.min(GAME.time, Math.max(0, t)) / GAME.perMin); return (m >= 60 ? '01:' : '12:') + String(m % 60).padStart(2, '0'); };
 /** 連線（js/net.js、js/online.js）。時間都是毫秒，除了 proto 都是建議值。規則或封包格式有改，proto 就要加 1，新舊版才不會混在一起 */
 export const NET = {
-  proto: 7, prefix: 'thortsui-lastmrt-', snap: 66, // snap：玩家狀態大約多久一筆，給播放時間軸用
+  proto: 8, prefix: 'thortsui-lastmrt-', snap: 66, // snap：玩家狀態大約多久一筆，給播放時間軸用
   ping: 1000, quiet: 8000,      // 心跳間隔、多久沒消息算斷線
   dial: 9000, hello: 6000,      // 連線、等對方回話的時限
   load: 25000,                  // 開局時最多等別人載入多久
