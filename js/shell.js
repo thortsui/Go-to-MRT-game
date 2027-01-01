@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { PF, SHUT, CEIL, GATES, BOOTH, VOID, LIFT, STAIR } from './layout.js';
 import { DOOR, SHAFT, profile, wellGeo, wellHits, outline, doorsOf } from './space.js';
-import { plaza, GOLD } from './plaza.js';
+import { plaza, GOLD, pillars } from './plaza.js';
 import { mat, panel, PANEL_KINDS } from './mats.js';
 export { DOOR, SHAFT, profile };
 export const C = { cream: '#e9dfc9', cream2: '#ddd0b5', grout: '#b9ab8f', teal: '#2f7a68', dark: '#40464a', ceil: '#ece6d8', ceil2: '#c9c0ae', floor: '#ddd3bf', floorG: '#a89d86', navy: '#2c4a66', org: '#d9762f', yel: '#e0ae3a', steel: '#8d959a', black: '#1b1e21', white: '#f3efe2' };
@@ -112,7 +112,7 @@ export function zoneShell(Z, i, mats) {
       for (const [x, d] of [[x0, -1], [x1, 1]]) { const a = q > 0 ? e : -W, b = q > 0 ? W : -e, X = x + d * 3; g.box(x, x + d * .12, 0, h, q * E, q * (E + .3), C.cream2); /* 隧道口 */ if (d > 0) g.quad([X, -1.35, a], [X, -1.35, b], [X, h, b], [X, h, a], '#121416'); else g.quad([X, -1.35, b], [X, -1.35, a], [X, h, a], [X, h, b], '#121416');
         const [p, t] = d > 0 ? [x, X] : [X, x]; g.quad([p, -1.35, a], [t, -1.35, a], [t, h, a], [p, h, a], '#4b4a45').quad([t, -1.35, b], [p, -1.35, b], [p, h, b], [t, h, b], '#4b4a45').quad([p, -1.3, b], [t, -1.3, b], [t, -1.3, a], [p, -1.3, a], '#3c3a36'); } }
     // 月台門上方：空白燈箱和金色大面板，上下各一道藍色飾帶
-    for (const q of [-1, 1]) { const a = q * (E + .03), b = q * (E + .2); g.box(x0, x1, 3.0, 3.22, a, b, C.teal).box(x0, x1, 3.22, 4.5, q * (E + .09), b, C.grout); for (let x = x0; x < x1; x += 2) g.box(x + .05, x + 1.95, 3.3, 4.42, a, b, x % 12 < 4 ? '#cfc8b6' : GOLD.hi, 'plastic'); g.box(x0, x1, 3.2, 3.23, q * (E + .02), q * (E + .035), '#fff3d6', 'lamp'); }
+    for (const q of [-1, 1]) { const a = q * (E + .03), b = q * (E + .2); g.box(x0, x1, 3.0, 3.22, a, b, C.teal).box(x0, x1, 3.22, 4.5, q * (E + .09), b, C.grout); for (let x = x0; x < x1; x += 2) g.box(x + .05, x + 1.95, 3.3, 4.42, a, b, x % 12 < 4 ? GOLD.mid : GOLD.hi, 'plastic'); g.box(x0, x1, 3.2, 3.23, q * (E + .02), q * (E + .035), '#fff3d6', 'lamp'); }
     s.text('末班車　往 珊瑚港　01:00 開', [x1 - .03, 2.2, 0], 3.6, .6, 270, { bg: C.black, fg: '#f2c14e' });
     // 中央往上的手扶梯座：從左端往右升上去
     { const [a, b, c, d] = STAIR, n = 16, H = 3.3, y = k => H * k / n, x = k => a + (b - a) * k / n; for (const z of [c, d]) { const q = z > 0 ? 1 : -1, A = [a, 0, z], B = [b, 0, z], U = [b, H + .9, z], V = [a, .9, z]; if (q > 0) g.mq('escSteel', A, B, U, V); else g.mq('escSteel', B, A, V, U); const zi = z - q * .12; g.quad(...(q > 0 ? [V, U, [b, H + .9, zi], [a, .9, zi]] : [[a, .9, zi], [b, H + .9, zi], U, V]), C.black, 'rubber').quad(...(q > 0 ? [[b, 0, zi], [a, 0, zi], [a, .9, zi], [b, H + .9, zi]] : [[a, 0, zi], [b, 0, zi], [b, H + .9, zi], [a, .9, zi]]), '#70757a', 'plastic'); } for (let k = 0; k < n; k++) g.box(x(k), x(k + 1), y(k), y(k + 1), c + .12, d - .12, k % 2 ? '#4f5458' : '#5d6367', 'plastic'); g.box(a - .02, a + .03, .02, .06, c + .12, d - .12, C.yel); g.quad([b, 0, d], [b, 0, c], [b, H + .9, c], [b, H + .9, d], '#70757a', 'plastic'); }
@@ -141,7 +141,9 @@ export function zoneShell(Z, i, mats) {
     for (const [x, z, d] of [[9, 0, 270], [20, 0, 270], [29.5, 5, 180], [34.5, 10, 270]]) s.ground('月台', x, .016, z, d);
   }
   if (i === 3) { plaza(Z, g, r, s, C, far, wallAt, out); for (const [x, z, d] of [[17.5, 5, 0], [12, 0, 90], [6, 0, 90]]) s.ground('月台', x, .016, z, d); }
-  const solid = g.build(mats, s); solid.add(bake(Z.panels)); return { solid, roof: r.build(mats), far: far.build(mats), signs: s.list };
+  const solid = g.build(mats, s); solid.add(bake(Z.panels));
+  const fade = i === 3 ? pillars(h, () => new Geo()).map(([x, z, q]) => { const grp = q.build(mats), list = grp.children.map(m => { m.material = m.material.clone(); m.material.transparent = true; m.renderOrder = -1; m.userData.own = true; return m.material; }); solid.add(grp); return { x, z: z + Z.origin[2], k: 1, list }; }) : [];
+  return { solid, fade, roof: r.build(mats), far: far.build(mats), signs: s.list };
 }
 
 const STEP = .4;
@@ -160,7 +162,7 @@ export function wellShell(w, i, mats) {
   // 斜井兩側牆與天花
   const n = 26, pf = t => y0 + profile(w, t); W(lx, a, lx, b, { base: u => pf(u), slope: true });
   W(rx, b, rx, a, { base: u => pf(w.len - u), slope: true });
-  for (let k = 0; k < n; k++) { const t0 = w.len * k / n, t1 = w.len * (k + 1) / n, c0 = pf(t0) + H, c1 = pf(t1) + H; top.quad([lx, c1, a - t1], [rx, c1, a - t1], [rx, c0, a - t0], [lx, c0, a - t0], i === 2 ? '#e6d3ae' : '#8b887f', 'plastic', k % 2 ? 1 : .94); if (k % 4 === 1) for (const q of [1.25, 3.75]) top.quad([lx + q - .5, c1 - .02, a - t1], [lx + q + .5, c1 - .02, a - t1], [lx + q + .5, c0 - .02, a - t0], [lx + q - .5, c0 - .02, a - t0], '#f6e9c8', 'lamp'); }
+  for (let k = 0; k < n; k++) { const t0 = w.len * k / n, t1 = w.len * (k + 1) / n, c0 = pf(t0) + H, c1 = pf(t1) + H; top.quad([lx, c1, a - t1], [rx, c1, a - t1], [rx, c0, a - t0], [lx, c0, a - t0], i === 2 ? '#e6d3ae' : '#a3a29c', 'plastic', k % 2 ? 1 : .94); if (k % 4 === 1) for (const q of [1.25, 3.75]) top.quad([lx + q - .5, c1 - .02, a - t1], [lx + q + .5, c1 - .02, a - t1], [lx + q + .5, c0 - .02, a - t0], [lx + q - .5, c0 - .02, a - t0], '#f6e9c8', 'lamp'); }
   // 手扶梯側板、玻璃、扶手
   const lanes = [1, 2.5, 4].map((d, k) => ({ x: lx + d, dir: k === 2 ? 1 : -1 })); // dir 1 往上（往北）、-1 往下
   const strip = (x0, x1, v0, v1, color, mat, t0 = -.35, t1 = w.len + .35, seg = 30) => { for (let k = 0; k < seg; k++) { const p = t0 + (t1 - t0) * k / seg, q = t0 + (t1 - t0) * (k + 1) / seg, A = pf(p), B = pf(q), za = a - p, zb = a - q; g.quad([x0, A + v1, za], [x1, A + v1, za], [x1, B + v1, zb], [x0, B + v1, zb], color, mat, 1.05); g.quad([x1, A + v0, za], [x1, B + v0, zb], [x1, B + v1, zb], [x1, A + v1, za], color, mat, .92); g.quad([x0, B + v0, zb], [x0, A + v0, za], [x0, A + v1, za], [x0, B + v1, zb], color, mat, .92); if (k === 0) g.quad([x0, A + v0, za], [x1, A + v0, za], [x1, A + v1, za], [x0, A + v1, za], color, mat); if (k === seg - 1) g.quad([x1, B + v0, zb], [x0, B + v0, zb], [x0, B + v1, zb], [x1, B + v1, zb], color, mat); } };
