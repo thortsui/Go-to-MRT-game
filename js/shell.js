@@ -7,7 +7,7 @@ import { mat, panel, own, PANEL_KINDS } from './mats.js';
 export { DOOR, SHAFT, profile };
 export const C = { cream: '#e9dfc9', cream2: '#ddd0b5', grout: '#b9ab8f', teal: '#2f7a68', dark: '#40464a', ceil: '#ece6d8', ceil2: '#c9c0ae', floor: '#ddd3bf', floorG: '#a89d86', navy: '#2c4a66', org: '#d9762f', yel: '#e0ae3a', steel: '#8d959a', black: '#1b1e21', white: '#f3efe2' };
 /** 每區的色系（依 D→C→B→A 的實景對照，見 工作日誌/2027-01-01_實景配色.md）。wall 是磁磚、band 是飾帶 */
-const gold = { cream: '#cf9636', cream2: '#b27f2c', grout: '#9a8a72', teal: '#1f5c9c', navy: '#1d4f8a', floor: '#a3a39d', big: true, floorG: '#7f7d78' };
+const gold = { cream: '#d3a428', cream2: '#b58a1f', grout: '#9a9072', teal: '#1f5c9c', navy: '#1d4f8a', floor: '#a3a39d', big: true, floorG: '#7f7d78' };
 export const PAL = [gold, gold, { ...gold, cream: '#d6b263', cream2: '#c2a056', grout: '#b08d48', teal: '#2b2d31', navy: '#1c1e22', floor: '#b9b5ac', floorG: '#8b877f' }, { ...gold, cream: '#d2a850', floor: '#b7a684', floorG: '#8d7c5b' }];
 const PAL_WELL = [gold, gold, gold];
 const use = p => Object.assign(C, p);

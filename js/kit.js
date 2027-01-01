@@ -27,7 +27,7 @@ export const PLACE = { 2: { exit: [
 ], arcade: [
   ...[24, 20].flatMap(z => [['ar_entry_glass', LX, z, 90], ['ar_entry_panel', RX, z, 270], ['ar_ceil_entry', MX, z, 0, 5.1, { roof: 1 }]]),
   ['ar_wall_stone', LX, 16, 90], ['ar_shop_door', LX, 12, 90], ['ar_shop_glass', LX, 8, 90], ['ar_column', LX, 6.4, 90], ['ar_wall_stone', RX, 16, 270], ['ar_shop_window', RX, 12, 270], ['ar_shop_window', RX, 8, 270], ['ar_column', RX, 10, 270],
-  ['ar_ceil_start', MX, 16, 0, HC, { roof: 1 }], ['ar_ceil_b', MX, 12, 0, HC, { roof: 1 }], ['ar_ceil', MX, 8, 0, HC, { roof: 1 }], ['ar_beam', MX, 18, 0, HC, { roof: 1 }], ['ar_beam_out', MX, 6, 0, HC, { roof: 1 }], ['ar_edge_tall', RX, 18, 270], ['ar_edge_tall', LX, 18, 90], ['ar_blade_sign', LX, 14.2, 90, 2.75], ['ar_cctv', RX, 15.2, 270, 2.7],
+  ['ar_ceil_start', MX, 16, 0, HC, { roof: 1 }], ['ar_ceil_b', MX, 12, 0, HC, { roof: 1 }], ['ar_ceil', MX, 8, 0, HC, { roof: 1 }], ['ar_beam', MX, 18, 0, HC, { roof: 1 }], ['ar_beam_out', MX, 6, 0, HC, { roof: 1 }], ['ar_edge_tall', RX, 18, 270], ['ar_edge_tall', LX, 18, 90], ['ar_blade_sign', LX, 14.2, 90, 2.75, { fade: over(14.2) }], ['ar_cctv', RX, 15.2, 270, 2.7],
   ['ar_hang_sign', MX, 17.2, 0, HC, { fade: over(17.2) }], ...[13.2, 11.2, 9.2].map(z => ['ar_screen', MX, z, 0, HC, { fade: over(z) }]),
 ] } };
 
