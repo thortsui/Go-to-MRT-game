@@ -18,7 +18,7 @@ export const WALK = {
   sway: .02, narrow: .82,              // 重心左右移幾公尺、走路時兩腳比站著時靠近幾成
 };
 export const GAIT_GLSL = `
-attribute vec2 aL; attribute vec4 aM, aF, aG, aB, aH; uniform vec4 uS[${KINDS * SK}];
+attribute vec3 aL; attribute vec4 aM, aF, aG, aB, aH; uniform vec4 uS[${KINDS * SK}];
 // aM.zw 前傾和左右晃；aF、aG 左右腳的 x、z、離地、腳掌傾斜；aB 骨盆高低、重心左右、擺手＋4×哪一種人、腳的方向和呼吸；aH 右手要握的位置
 mat3 gArc(vec3 a, vec3 b) { vec3 k = cross(a, b); float c = dot(a, b), d = 1. / (1. + c); return mat3(c + k.x * k.x * d, k.z + k.x * k.y * d, k.x * k.z * d - k.y, k.x * k.y * d - k.z, c + k.y * k.y * d, k.x + k.y * k.z * d, k.y + k.x * k.z * d, k.y * k.z * d - k.x, c + k.z * k.z * d); }
 vec3 gX(vec3 p, float c, float s) { return vec3(p.x, p.y * c + p.z * s, p.z * c - p.y * s); }
