@@ -14,8 +14,12 @@ export class Nav {
     const lane = dir => { const b = new Uint8Array(W * H); for (const g of WG) for (const l of g.lanes) if (l.dir === dir) for (let j = 0; j < H; j++) { const z = Z0 + (j + .5) * S; if (z > g.b && z < g.a) for (let i = 0; i < W; i++) if (Math.abs(X0 + (i + .5) * S - l.x) < .7) b[j * W + i] = 1; } return b; };
     this.down = this.field((x, z) => areaOf(x, z) === 0 && z > INSIDE, lane(1)); this.up = this.field((x, z) => z < ZONES[3].origin[2] - 8, lane(-1));
   }
+  /** 某一區在 x 這個位置，從最北到最南可以走的範圍（柱子和小東西不算斷開） */
+  span(a, x) { const s = (this.spans ??= [0, 1, 2, 3].map(() => [])), k = Math.floor((x - X0) * 2); if (s[a][k]) return s[a][k]; const oz = ZONES[a].origin[2], X = X0 + (k + .5) / 2, scan = d => { let v = oz, gap = 0; for (let z = oz; Math.abs(z - oz) < 9; z += d) { if (this.ok(X, z) && areaOf(X, z) === a && (a || z < EDGE - .3)) { v = z; gap = 0; } else if ((gap += S) > 1.3) break; } return v; }; return s[a][k] = [scan(-S), scan(S)]; }
   cell(x, z) { return Math.floor((z - Z0) / S) * W + Math.floor((x - X0) / S); }
   near(x, z) { return this.bins[Math.floor(z - Z0) * this.bw + Math.floor(x - X0)] || []; }
+  /** 附近 0.65 公尺內都沒有牆，不用檢查碰撞 */
+  open(x, z) { const c = this.cell(x, z); return this.free[c] === 1 && this.soft[c] === 0; }
   ok(x, z) { return this.free[this.cell(x, z)] === 1; }
   field(goal, shut) { // Dial 桶佇列：直走 10、斜走 14，貼牆另外加分
     const D = new Int32Array(W * H).fill(1e9), P = new Int32Array(W * H).fill(-1), B = [[]], put = (c, d) => { (B[d] ??= []).push(c); };
