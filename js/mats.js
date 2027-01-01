@@ -270,7 +270,7 @@ Object.assign(DEF, {
     vec2 sz = vec2(1.7, 1.9); c = ${hex('#7e7e7b')}; vec3 warm = ${hex('#d8b677')}; float deep = 1.;
     PANEL` },
   champCeil: { lit: false, pre: BEAM, code: `
-    vec2 sz = vec2(1.7, 1.9); c = ${hex('#96916a')}; vec3 warm = ${hex('#cdc894')}; float deep = 1.5;
+    vec2 sz = vec2(1.7, 1.9); c = ${hex('#a3a171')}; vec3 warm = ${hex('#cfd090')}; float deep = 1.5;
     PANEL` },
   silverCeil: { lit: false, pre: BEAM, code: `
     /* 銀白亮面長條板：柱子和燈拉成長長的直條倒影，偶爾映出金黃柱 */
@@ -306,7 +306,7 @@ Object.assign(DEF, {
   whiteSign: { lit: false, code: `vec2 e = min(vME, 1. - vME); c = mix(${hex('#f0dca6')}, ${hex('#fffbee')}, smoothstep(0., .30, e.y)); c *= .97 + .03 * cos(p.x * 6.28318 / 1.1); c = mix(c, ${hex('#d9cfae')}, .5 * mJ * mLine(p.x, 2., .008));` },
   blueSign: { lit: false, code: `
     /* 寶藍背光招牌：上緣整條亮，下緣一盞一盞往上暈開，中間最深 */
-    float y = vME.y, lobe = .5 + .5 * cos(p.x * 6.28318 / .42), lo = exp(-y * (7.4 - 1.6 * lobe)), hi = exp(-(1. - y) * 8.), m = .5 + .5 * sin(p.x * .7 + 1.2 * sin(p.x * .31)); c = mix(${hex('#0c2a66')}, ${hex('#1a4690')}, .25 + .40 * m + .3 * abs(y - .5)); c = mix(c, ${hex('#2b7be2')}, min(1., .95 * lo * (.80 + .20 * lobe) + .85 * hi)); c = mix(c, ${hex('#a9dcfa')}, .80 * smoothstep(.55, 1., hi) + .50 * smoothstep(.55, 1., lo) * (.5 + .5 * lobe));
+    float y = vME.y, lobe = .5 + .5 * cos(p.x * 6.28318 / .42), lo = exp(-y * (6.6 - 2.6 * lobe)), hi = exp(-(1. - y) * 6.8), m = .5 + .5 * sin(p.x * .7 + 1.2 * sin(p.x * .31)); c = mix(${hex('#0c2a66')}, ${hex('#1a4690')}, .25 + .40 * m + .3 * abs(y - .5)); c = mix(c, ${hex('#2b7be2')}, min(1., .95 * lo * (.80 + .20 * lobe) + .85 * hi)); c = mix(c, ${hex('#a9dcfa')}, .90 * smoothstep(.45, 1., hi) + .72 * smoothstep(.42, 1., lo) * (.35 + .65 * lobe));
     c = mix(c, ${hex('#0b2355')}, .45 * mLine(p.x, 2., .010)); c = mix(c, ${hex('#9fc4ee')}, .09 * mSweep(V, mTan(N), p.x * .4 + y) + .25 * F);` },
   ledString: { lit: false, code: `
     /* 一顆一顆的暖白燈珠；遠到分不清就變成均勻的亮線 */
@@ -356,7 +356,7 @@ const PANEL = `vec2 id = floor(p / sz), f = (fract(p / sz) - .5) * sz; float h =
 const SIGN = `float y = sin(clamp(vME.y, 0., 1.) * 3.14159); c = k * (.80 + .24 * y); c = mix(c, vec3(1., .97, .93), .07 * y * y + .20 * F); c = mix(c, k * .55, .5 * mLine(p.x, 2., .008));`;
 /* 3 號出口那邊的白是偏冷的：同一種做法，換三個顏色 */
 const cooler = (n, swap) => { let code = DEF[n].code; for (const [a, b] of swap) code = code.replace(hex(a), hex(b)); DEF[n + 'Cool'] = { ...DEF[n], code }; };
-cooler('whiteGloss', [['#aba395', '#a5a4a7'], ['#cfc8bb', '#d3d2d8'], ['#efe8d9', '#f4f4f8']]); cooler('whiteSign', [['#f0dca6', '#d3d6e0'], ['#fffbee', '#f6f6fc'], ['#d9cfae', '#b9bcc8']]);
+cooler('whiteGloss', [['#aba395', '#a5a4a7'], ['#cfc8bb', '#d3d2d8'], ['#efe8d9', '#f4f4f8']]); cooler('whiteSign', [['#f0dca6', '#c6c1d0'], ['#fffbee', '#e6e1ec'], ['#d9cfae', '#aca8b8']]);
 for (const n of ['greyPanelCeil', 'champCeil']) DEF[n].code = DEF[n].code.replace('PANEL', PANEL); for (const n of ['signPink', 'signRed', 'signCream']) DEF[n].code = DEF[n].code.replace('SIGN', SIGN);
 /* 舊名：畫面上用過的平面版，天花會直接畫出燈 */
 const ALIAS = { arcadeCeil: 'creamCeil', glossYellow: 'goldGlossCeil', beads: 'ledString', shopWin: 'goldWindow', screen: 'screenGrad', sparkle: 'sparkPanel', limeBand: 'limeLight' }, PLAIN = ['creamCeil', 'greyPanelCeil', 'champCeil', 'goldGlossCeil'];
