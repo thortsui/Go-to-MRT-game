@@ -17,8 +17,6 @@ const COOL = new Set(['ex_portal_top', 'ex_portal_side', 'ex_pillar_white', 'ex_
 const L = [], add = (name, info, f) => { const p = new Part(name, info); f(p); dark(p); if (COOL.has(name)) cool(p); L.push(p); return p; }, FRONT = (u, v, l) => [l, v, u]; // 剖面 u=z v=y，沿 x 擠出
 /** 平面圖形（u=x v=y）貼在 z */
 const shape = (p, m, pts, z, col = 1) => { const T = ShapeUtils.triangulateShape(pts.map(q => new Vector2(...q)), []); for (const t of T) p.poly(m, t.map(i => [[pts[i][0], pts[i][1], z], [0, 0, 1], col])); };
-/** 同心弧線（自創的水波紋），切在長方形範圍內 */
-const arcs = (p, m, cx, cy, r0, dr, n, x0, x1, y0, y1, z, w, col) => { for (let k = 0; k < n; k++) { const r = r0 + k * dr, N = 22; for (let i = 0; i < N; i++) { const q = [i, i + 1].flatMap((j, s) => { const t = j / N * Math.PI, c = Math.cos(t), e = Math.sin(t); return (s ? [1, 0] : [0, 1]).map(o => [cx + c * (r + o * w), cy + e * (r + o * w)]); }); if (q.every(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1)) p.quad(m, ...q.map(([x, y]) => [x, y, z]), [0, 0, 1], col); } } };
 
 /* ───────── 3 號出口（原點都是門洞中心、地面，整組放同一個位置） ───────── */
 add('ex_portal_top', { zh: '門楣：深色收邊、寶藍招牌、燈珠、白色大燈箱、黃色方塊、門洞頂板', fade: true }, p => {
@@ -36,7 +34,7 @@ add('ex_portal_top', { zh: '門楣：深色收邊、寶藍招牌、燈珠、白�
   // 白色大燈箱：往前凸、下緣遮住燈珠上方，正面一張完整的發光布，下半是自創的淡色山稜（只用灰階明暗）
   const w0 = b1 + S.led, w1 = S.top, zf = f + .1, e = .03, hill = (x, k) => w0 + [.30 + .16 * Math.sin(x * .9 + .6) + .07 * Math.sin(x * 2.3), .16 + .10 * Math.sin(x * 1.25 + 2.4) + .05 * Math.sin(x * 3.1 + 1)][k] * (w1 - w0) * (1.15 - .05 * x);
   p.box('whiteGloss', x0, x1, w0, w1, f - .02, zf, .016, '-z+z'); for (const [a, b] of [[w0, w0 + e], [w1 - e, w1]]) p.face('whiteGloss', x0, x1, a, b, zf, { col: .9 }); for (const [a, b] of [[x0, x0 + e], [x1 - e, x1]]) p.face('whiteGloss', a, b, w0 + e, w1 - e, zf, { col: .9 });
-  const cols = range(x0 + e, x1 - e, 48); for (let i = 0; i < 48; i++) { const a = cols[i], b = cols[i + 1], lv = x => [w0 + e, hill(x, 1), hill(x, 0), hill(x, 0) + .2, w1 - e].map((v, j, l) => Math.min(w1 - e, Math.max(v, j ? Math.max(...l.slice(0, j)) + .004 : v))), A = lv(a), B = lv(b), C = [[.80, .70], [.84, .77], [.885, .855], [.885, .885]];
+  const cols = range(x0 + e, x1 - e, 48); for (let i = 0; i < 48; i++) { const a = cols[i], b = cols[i + 1], lv = x => [w0 + e, hill(x, 1), hill(x, 0), hill(x, 0) + .2, w1 - e].map((v, j, l) => Math.min(w1 - e, Math.max(v, j ? Math.max(...l.slice(0, j)) + .004 : v))), A = lv(a), B = lv(b), C = [[.90, .80], [.95, .87], [1, .965], [1, 1]];
     for (let j = 0; j < 4; j++) { const V = (x, y, k) => [[x, y, zf], [0, 0, 1], k, [x - x0 - e, y - w0 - e]]; p.poly('whiteSignCool', [V(a, A[j], C[j][0]), V(b, B[j], C[j][0]), V(b, B[j + 1], C[j][1]), V(a, A[j + 1], C[j][1])]); } }
   // 燈箱和雨遮之間的暗縫、右端深色收邊、左右側面
   p.face('steelBeam', x0, x1, w1, S.canopy.y + .02, f - .04, { col: .25 }); p.box('darkBronze', x1 + .012, x1 + .1, S.trim[0], S.canopy.y, f - .9, f + .06, .016, '-z');
@@ -49,12 +47,12 @@ add('ex_emblem', { zh: '自創鯨尾徽章（貼在白色燈箱左邊，可不�
 });
 add('ex_portal_side', { zh: '門洞兩側：左邊白色收邊、右邊白色包柱', block: [[-4.4, -4, -.25, .25], [4, 5.5, -.25, .25]] }, p => {
   const h = S.trim[0]; for (const [a, b, s] of [[-4.4, -4, '-z-x'], [4, 5.5, '-z']]) { p.box('whiteGloss', a, b, .09, h + .03, -.9, .25, .022, s + '-y+y'); p.box('steelBeam', a, b, 0, .09, -.9, .235, .006, s + '-y+y', .6); }
-  arcs(p, 'whiteGloss', 4.35, .1, .45, .05, 9, 4.03, 5.47, .1, 1.3, .2525, .006, .74); p.box('darkBronze', 5.5, 5.6, 0, h + .01, -.9, .3, .016, '-z-y');
+  p.box('darkBronze', 5.5, 5.6, 0, h + .01, -.9, .3, .016, '-z-y');
   for (const x of [-4, 4]) p.box('steelBeam', ...(x < 0 ? [x, x + .05] : [x - .05, x]), 0, h + .03, -.2, -.08, .008, x < 0 ? '-x-y+y' : '+x-y+y', .7); // 鐵捲門側軌
 });
 add('ex_pillar_white', { zh: '門洞中間白色包柱，中心在 x=2.2', block: [[1.7, 2.7, -.25, .25]] }, p => {
   const [a, b, d] = S.pillar, z = d / 2, h = S.trim[0] + .03; p.box('whiteGloss', a, b, .09, h, -z, z, .022, '-y+y'); p.box('steelBeam', a + .012, b - .012, 0, .09, -z + .012, z - .012, .006, '-y+y', .6);
-  arcs(p, 'whiteGloss', a + .18, .1, .34, .05, 11, a + .02, b - .02, .1, 1.4, z + .0025, .006, .74);
+
   for (const s of [-1, 1]) p.box('steelBeam', ...(s < 0 ? [a - .05, a] : [b, b + .05]), 0, h, -.2, -.08, .008, (s < 0 ? '+x' : '-x') + '-y+y', .7);
 });
 const grille = (p, a, b, y0, y1, z) => { // 收起的橫條鐵捲門：細圓桿、直向連接管、深色底桿
@@ -79,15 +77,16 @@ add('ex_cctv', { zh: '槍型監視器，原點在牆面固定點（建議裝在�
   p.box('doorMetal', -.07, .07, -.13, .03, 0, .05, .012, '-z'); p.tube('doorMetal', [[0, -.02, .04], [0, -.02, .12], [0, .02, .16], [0, .1, .17]], .022, 10); p.at(0, .15, .17, 38, () => { p.lathe('doorMetal', [[0, -.15], [.045, -.148], [.056, -.135], [.056, .15], [.048, .158]], 18, [0, 0, 0], 'z'); p.lathe('steelBeam', [[.048, .158, .3], [.045, .145, .2], [0, .145, .2]], 18, [0, 0, 0], 'z', { smooth: 20 }); p.lathe('steelBeam', [[.022, .146, .5], [.02, .156, .7], [0, .158, .45]], 14, [0, 0, 0], 'z');
     p.extrude('doorMetal', [[-.07, .0], [-.064, .05], [-.03, .072], [.03, .072], [.064, .05], [.07, 0], [.064, 0], [.059, .046], [.028, .066], [-.028, .066], [-.059, .046], [-.064, 0]], -.12, .21, (u, v, l) => [u, v, l], { side: -1, caps: '01' }); });
 });
-const champ = (p, us, vs, y) => { const H = []; for (let i = 0; i + 1 < us.length; i++) for (let j = 0; j + 1 < vs.length; j++) H.push({ u: (us[i] + us[i + 1]) / 2, v: (vs[j] + vs[j + 1]) / 2, on: (i + j) % 2 === 0 }); p.grid('champCeil', us, vs, y, { gap: .018, r: .012, seam: 'steelBeam', seamCol: .25, holes: H.filter(h => h.on).map(h => ({ ...h, r: .09, n: 16 })) });
-  for (const h of H) if (h.on) p.down(h.u, h.v, .09, { n: 16, y, lip: .016 }); else p.lathe('whiteGloss', [[.032, 0, .8], [.03, -.012, .9], [.012, -.016, .8], [.01, -.03, .8], [0, -.032, .8]], 8, [h.u, y, h.v], 'y', { side: -1 }); };
+const champ = (p, us, vs, y, col = 1) => { const H = []; for (let i = 0; i + 1 < us.length; i++) for (let j = 0; j + 1 < vs.length; j++) H.push({ u: (us[i] + us[i + 1]) / 2, v: (vs[j] + vs[j + 1]) / 2, on: (i + j) % 2 === 0 }); p.grid('champCeil', us, vs, y, { col, gap: .018, r: .012, seam: 'steelBeam', seamCol: .25, holes: H.filter(h => h.on).map(h => ({ ...h, r: .1, n: 20 })) });
+  for (const h of H) if (h.on) p.down(h.u, h.v, .1, { y }); else p.lathe('whiteGloss', [[.032, 0, .8], [.03, -.012, .9], [.012, -.016, .8], [.01, -.03, .8], [0, -.032, .8]], 8, [h.u, y, h.v], 'y', { side: -1 }); };
 add('ex_canopy', { zh: '門前大雨遮：香檳色大方格金屬板、圓嵌燈、灑水頭、外緣收邊。放在出口同一原點', roof: true }, p => {
-  const { x, z, y, nx, nz } = S.canopy; champ(p, range(...x, nx), range(...z, nz), y); const e = .07, h = .32; p.box('champCeil', x[0] - e, x[1] + e, y - .03, y + h, z[1], z[1] + e, .02, '-z+y', .8); for (const [a, b, s] of [[x[0] - e, x[0], ''], [x[1], x[1] + e, '']]) p.box('champCeil', a, b, y - .03, y + h, z[0], z[1], .02, s + '-z+z+y', .8);
+  const { x, z, y, nx, nz } = S.canopy; champ(p, range(...x, nx), range(...z, nz), y, (u, v) => 1 - .3 * Math.min(1, Math.max(0, (v - z[0] - 1.5) / (z[1] - z[0] - 1.5)))); // 離招牌越遠越暗
+  const e = .07, h = .32; p.box('champCeil', x[0] - e, x[1] + e, y - .03, y + h, z[1], z[1] + e, .02, '-z+y', .66); for (const [a, b, s] of [[x[0] - e, x[0], ''], [x[1], x[1] + e, '']]) p.box('champCeil', a, b, y - .03, y + h, z[0], z[1], .02, s + '-z+z+y', .8);
 });
 add('ex_ceil_champ', { zh: '香檳色大方格天花 4.6×4.6，可雙向接續', roof: true }, p => champ(p, range(-2.3, 2.3, 4), range(-2.3, 2.3, 4), 0));
 
 /* ───────── 站內小廳 8×9、淨高 4.4 ───────── */
-add('ex_ceil_silver', { zh: '銀白亮面條天花整片 8×9，原點在底面中央', roof: true }, p => { const { w, d } = S.lobby, us = range(-w / 2, w / 2, 8), vs = range(-d / 2, d / 2, 6), H = []; for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) if ((i + j) % 2 === 0) H.push({ u: i - 3.5, v: -3.75 + j * 1.5, r: .095, n: 12 }); p.grid('silverCeil', us, vs, 0, { gapU: .012, gapV: .006, r: .006, seam: 'steelBeam', seamCol: .7, holes: H }); for (const h of H) p.down(h.u, h.v, h.r, { n: 12, lip: .018 }); });
+add('ex_ceil_silver', { zh: '銀白亮面條天花整片 8×9，原點在底面中央', roof: true }, p => { const { w, d } = S.lobby, us = range(-w / 2, w / 2, 8), vs = range(-d / 2, d / 2, 6), H = []; for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) if ((i + j) % 2 === 0) H.push({ u: i - 3.5, v: -3.75 + j * 1.5, r: .1, n: 16 }); p.grid('silverCeil', us, vs, 0, { gapU: .012, gapV: .006, r: .006, seam: 'steelBeam', seamCol: .7, holes: H }); for (const h of H) p.down(h.u, h.v, h.r, { n: 16 }); });
 add('ex_column_gold', { zh: '金黃方柱 0.8 見方、高 4.4', block: [[-.4, .4, -.4, .4]] }, p => { const a = .4, h = S.lobby.h; p.box('steelBeam', -a + .015, a - .015, 0, .1, -a + .015, a - .015, .006, '-y+y', .55); for (let k = 0; k < 4; k++) p.at(0, 0, 0, k * 90, () => { for (const s of [-1, 1]) p.tile('yellowPaint', s < 0 ? -a + .03 : .003, s < 0 ? -.003 : a - .03, .1, h, a, { dir: 'front', r: .004, flush: s < 0 ? 'lbt' : 'rbt' }); p.face('steelBeam', -.003, .003, .1, h, a - .004, { col: .4 });
   const c = a - .03, q = range(0, Math.PI / 2, 3); for (let i = 0; i < 3; i++) { const V = (t, y) => { const n = [Math.sin(t), 0, Math.cos(t)]; return [[c + .03 * n[0], y, c + .03 * n[2]], n]; }; p.poly('yellowPaint', [V(q[i], .1), V(q[i + 1], .1), V(q[i + 1], h), V(q[i], h)]); } }); p.box('steelBeam', -a - .02, a + .02, h - .05, h, -a - .02, a + .02, .01, '+y', .85); });
 const spark = (p, x0, x1, y0, y1, n, z = .05) => { const e = .035; p.box('steelBeam', x0, x1, y0, y1, 0, z - .012, .006, '-z', .45); const xs = range(x0 + e, x1 - e, n); for (let i = 0; i < n; i++) p.tile('sparkPanel', xs[i] + (i ? .003 : 0), xs[i + 1] - (i < n - 1 ? .003 : 0), y0 + e, y1 - e, z, { dir: 'front', r: .006 }); };

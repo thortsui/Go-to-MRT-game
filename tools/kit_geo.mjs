@@ -77,9 +77,9 @@ export class Part {
     for (let j = 0; j <= q; j++) { const a = j ? V1(j - 1) : vs[0], b = j < q ? V0(j) : vs[q]; if (b - a > 1e-6) d(us[0], us[n], a, b); }
     for (let i = 0; i <= n; i++) { const a = i ? U1(i - 1) : us[0], b = i < n ? U0(i) : us[n]; if (b - a > 1e-6) for (let j = 0; j < q; j++) d(a, b, V0(j), V1(j)); } return this;
   }
-  /** 圓嵌燈（天花要先開半徑 R 的洞）：外圈、內斜面、燈面 */
-  down(x, z, R = .085, { trim = 'whiteGloss', lens = 'downlight', n = 20, deep = .05, lip = .024, proud = .008, y = 0 } = {}) {
-    return this.at(x, y, z, 0, () => this.lathe(trim, [[R + lip, 0, .82], [R + lip * .7, -proud], [R, -proud], [R * .97, 0, .96], [R * .8, deep, .9]], n, [0, 0, 0], 'y', { side: -1, smooth: 60 }).lathe(lens, [[R * .8, deep], [0, deep]], n, [0, 0, 0], 'y', { side: -1 }));
+  /** 圓嵌燈（天花要先開半徑 R 的洞）：細外圈，燈面幾乎和天花齊平，斜看也是亮的 */
+  down(x, z, R = .1, { trim = 'whiteGloss', lens = 'downlight', n = 20, deep = .002, lip = .012, proud = .006, y = 0 } = {}) {
+    return this.at(x, y, z, 0, () => this.lathe(trim, [[R + lip, 0, .82], [R + lip * .6, -proud], [R, -proud], [R * .985, deep, .96]], n, [0, 0, 0], 'y', { side: -1, smooth: 60 }).lathe(lens, [[R * .985, deep], [0, deep]], n, [0, 0, 0], 'y', { side: -1 }));
   }
   /** 長方形嵌燈（天花要先開 w×h 的洞） */
   rect(x, z, w, h, { trim = 'whiteGloss', lens = 'rectLight', deep = .035, t = .018, proud = .008, y = 0 } = {}) {
