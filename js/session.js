@@ -8,7 +8,7 @@ export class HostSession {
   /** humans：真人的座位編號；其他座位由電腦補 */
   constructor(nav, { seed = Date.now() & 0xfffffff, name = '', crowd = 1, humans = [0], bots = GAME.players - 1, skin = 0 } = {}) {
     this.sim = new Sim(nav, { seed, players: humans.length + bots, crowd }); const R = this.sim.rnd, pool = NAMES.filter(v => v !== name).sort(() => R() - .5), STY = ['both', 'both', 'both', 'push', 'umb', 'both', 'push'];
-    this.players = this.sim.P.map((p, k) => humans.includes(k) ? { name: name || '你', skin, bot: false } : { name: pool.pop(), skin: 0, bot: true }); let s = 0; for (const q of this.players) if (q.bot) { if (s === skin) s++; q.skin = s++ % 8; }
+    this.players = this.sim.P.map((p, k) => humans.includes(k) ? { name: name || '你', skin, bot: false } : { name: pool.pop(), skin: 0, bot: true }); let s = skin; for (const q of this.players) if (q.bot) q.skin = ++s % 4; /* 四套輪流，平均分配 */
     this.bots = this.players.map((q, k) => q.bot ? new Bot(k, STY[k % STY.length], .5 + R() * .45, R) : null); this.acc = 0; this.events = []; this.hold = false; this.ms = 0; this.b = unpack(this.sim.pack()); this.a = this.b; this.fresh = true;
   }
   setInput(k, i) { this.sim.input(k, i); }
