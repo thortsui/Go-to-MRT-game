@@ -1,0 +1,196 @@
+// 實景材質庫：玻璃牆後的金光、金框、車站金黃烤漆板、石材地板、空白燈箱、門……全部用 shader 畫，不載任何圖片。
+//
+// 【材質】 mat(name, opt?) → 共用、會快取的材質（同一組參數永遠回傳同一個，不要改它、不要 dispose）
+//   玻璃與金色：goldGlass 玻璃牆後打金光（自發光）　clearGlass 透明玻璃　goldFrame 金屬金框　goldCeil 金光格子天花（自發光）
+//   車站：stationWall 金黃烤漆板　stationBand 藍色橫帶　stoneFloor 灰石材　stoneDark 深灰石材（動線帶）　stationCeil 灰色金屬條板　platformDoor 半高月台門
+//   百貨：mallFloor 米色亮面石材　mallWall 米色石材牆
+//   其他：adBlank 空白廣告燈箱（自發光）　doorGlass 門玻璃　doorMetal 金屬門　escSteel 手扶梯不鏽鋼
+//   opt.tint = true　　材質再乘上頂點顏色（網格一定要有 color 屬性，例如 shell.js 的 Geo；沒有就不要開，會變黑）
+//   opt.lamp = 'x'|'z'　地板倒映的天花燈管朝哪個方向（預設 'x'）
+//   opt.double = true　雙面
+//   opt.geoUV = true　 改用網格自己的 uv（單位仍是公尺），斜牆、弧形牆用
+//
+// 【貼圖座標】不用給 uv。花紋用「網格自己的座標」（含 InstancedMesh 的矩陣，不含 mesh/父層的位置）以公尺取樣：
+//   直立面：水平方向是公尺、高度是 y；水平面（法線朝上或朝下）：x、z。所以牆多長都不會拉伸。
+//   牆的腳底要在 y = 0，踢腳、燈光漸層、月台門的高度才會對。BoxGeometry 的原點在中間，要先 geometry.translate(0, h/2, 0)。
+//   goldGlass 每 4 公尺是一層：0～3.4 是玻璃、3.4～4 是深灰樓板帶；要剛好填滿任意寬高就用 panel('goldGlassWall')。
+//
+// 【面板】 panel(kind, w, h, opt?) → Object3D，正面朝 +z、底邊中央是原點，單位公尺；貼牆時往前放 1～2 公分避免閃爍
+//   goldGlassWall　玻璃牆（分格自動湊成整數）   adFrame　空白廣告燈箱   door　金屬門（寬 1.3 以上是雙開）   doorGlass　玻璃門
+//   pattern　取代商標的自創花紋，opt = { bg, fg, size }　　goldSpill　金光灑在地上，w 寬、h 是往 +z 灑出去的距離，放在牆腳、地板上方 1.2 公分
+//   幾何是每次新建（可以 dispose），材質是共用的（不可以 dispose）。
+//
+// 【色調】自發光的材質不吃燈光也不吃曝光（toneMapped = false），畫面上就是這裡寫的顏色。其他材質照 main.js 現在的燈光和 ACES 1.12 調。
+import * as T from 'three';
+
+const COMMON = /* glsl */`
+varying vec3 vMP, vMN, vMW, vMWN; varying vec2 vMU;
+float mHash(vec2 p) { p = mod(p, 289.); return fract(sin(dot(p, vec2(12.9898, 78.233))) * 4375.85); }
+/* 間隔 per、寬 w 的線；遠到看不清楚時自動淡掉，不會閃 */
+float mLine(float x, float per, float w) { float a = max(fwidth(x), 1e-5), d = abs(fract(x / per + .5) - .5) * per; return (1. - smoothstep(w * .5 - a * .5, w * .5 + a, d)) * min(1., w / a); }
+float mStep(float e, float x) { float a = max(fwidth(x), 1e-5); return smoothstep(e - a, e + a, x); }
+vec2 mUV() {
+  #ifdef M_GEOUV
+    return vMU;
+  #else
+    vec3 n = normalize(vMN); if (abs(n.y) > .7) return vMP.xz; return vec2(dot(vMP.xz, normalize(vec2(n.z, -n.x))), vMP.y);
+  #endif
+}
+/* 程式環境：頭上 3.2 公尺有一排排燈管的天花。b 是模糊程度 */
+vec3 mEnv(vec3 R, float b) {
+  float u = max(abs(R.y), .07), t = 3.2 / u; vec2 q = vMW.xz + R.xz * t;
+  #ifdef M_LAMPZ
+    q = q.yx;
+  #endif
+  float s = b * (.5 + t * .12), d = abs(fract(q.y * .25) - .5) * 4., e = abs(fract(q.x * .25) - .5) * 4.;
+  float lamp = (1. - smoothstep(.1 - .1 * min(1., s), .14 + s, d)) * (1. - smoothstep(1.5 - s, 1.56 + s, e)) / (1. + 2.2 * s);
+  return vec3(1., .95, .84) * lamp * smoothstep(.05, .3, u);
+}
+`;
+const V_HEAD = 'varying vec3 vMP, vMN, vMW, vMWN; varying vec2 vMU;\n';
+const V_BODY = /* glsl */`
+{ vec4 q = vec4(transformed, 1.); vec3 n = normal;
+  #ifdef USE_INSTANCING
+    q = instanceMatrix * q; n = mat3(instanceMatrix) * n;
+  #endif
+  vMP = q.xyz; vMN = n; vMW = (modelMatrix * q).xyz; vMWN = mat3(modelMatrix) * n; vMU = uv; }
+`;
+/* 每種材質一段：可以用 p（公尺座標）、N、V（世界座標）、R（反射方向）、F（菲涅耳 0～1）；要寫出 c（顏色，線性），可寫 add（加上去的反光）、alpha */
+const HEAD = 'vec2 p = mUV(); vec3 N = normalize(vMWN) * (gl_FrontFacing ? 1. : -1.), V = normalize(cameraPosition - vMW), R = reflect(-V, N); float F = pow(1. - clamp(dot(N, V), 0., 1.), 4.), alpha = 1.; vec3 c = vec3(1.), add = vec3(0.);\n';
+const hex = h => { const c = new T.Color(h); return `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(5)).join(',')})`; };
+
+/* 金光：y 是 0～1 的高度，x 是公尺。下緣最亮、往上變深、上緣再亮一點（照裙樓夜景） */
+const GOLD_RAMP = `
+vec3 mGold(float k) { k = clamp(k, 0., 1.); vec3 a = mix(${hex('#8a5a17')}, ${hex('#d79c34')}, smoothstep(0., .45, k)); a = mix(a, ${hex('#f3cf74')}, smoothstep(.35, .78, k)); return mix(a, ${hex('#fdeeb6')}, smoothstep(.7, 1., k)); }
+`;
+const DEF = {
+  goldGlass: { lit: false, pre: GOLD_RAMP, code: `
+    float st = p.y / 4., y = fract(st) * 4., g = y / 3.4, px = p.x;
+    /* 背後的牆退到玻璃後面 0.55 公尺，走動時會和直框錯開 */
+    vec3 tx = normalize(cross(vec3(0., 1., 0.), N) + vec3(1e-5, 0., 0.)); float nv = max(dot(N, V), .22); vec2 off = -vec2(dot(V, tx), V.y) / nv * .55; off = clamp(off, vec2(-1.6), vec2(1.6));
+    float bx = px + off.x, by = clamp(g + off.y / 3.4, 0., 1.);
+    float scal = .5 + .5 * cos(bx * 6.28318 / 2.);                                         /* 每 2 公尺一盞往上打的燈 */
+    float k = .40 + .50 * exp(-by * 3.1) * (.72 + .28 * scal) + .22 * exp(-(1. - by) * 5.) + .05 * scal * (1. - by);
+    k *= .965 + .035 * cos(bx * 6.28318 / .25);                                            /* 背後直條柔紗 */
+    k += .05 * (mHash(vec2(floor(px + .5), floor(st))) - .5);                              /* 每片玻璃深淺略不同 */
+    k += .10 * exp(-g * 26.);
+    c = mGold(k); c *= 1. - .22 * smoothstep(.34, .5, abs(fract(px + .5) - .5));
+    /* 玻璃表面：斜斜一道淡淡的冷色反光 */
+    float sh = px * .55 + p.y * .32 - dot(V, tx) * 1.3; c = mix(c, vec3(.62, .68, .74), .10 * smoothstep(.62, 1., .5 + .5 * sin(sh)) + .30 * F);
+    c = mix(c, ${hex('#4a3a20')}, .88 * mLine(px - .5, 1., .055)); c = mix(c, ${hex('#6b5228')}, .7 * mLine(y - 2.55, 40., .035));
+    float slab = mStep(3.4, y); c = mix(c, ${hex('#35322d')} * (1. + .5 * smoothstep(3.4, 4., y)), slab); c = mix(c, ${hex('#201e1b')}, slab * mLine(px - .5, 1., .02));` },
+  goldCeil: { lit: false, pre: GOLD_RAMP, code: `
+    /* 2 號出口的方格天花：1.2 公尺一格，格子裡打金光 */
+    vec2 q = abs(fract(p / 1.2) - .5) * 2.; float m = max(q.x, q.y), r = length(q * vec2(.9, .9)); vec2 f = fract(p / 1.2) - .5;
+    float k = .86 - .62 * smoothstep(.0, 1.05, r); c = mGold(k); c *= 1. + .10 * (abs(f.x) > abs(f.y) ? sign(f.x) : sign(f.y) * .5) * smoothstep(.3, .8, m);
+    float a = max(fwidth(m), 1e-4); c = mix(c, ${hex('#a58a55')}, smoothstep(.80 - a, .80 + a, m)); c = mix(c, ${hex('#7f6a41')}, smoothstep(.97 - a, .97 + a, m) * .6);` },
+  adBlank: { lit: false, code: `c = ${hex('#eeece2')}; 
+    #ifdef M_GEOUV
+      vec2 e = min(vMU, 1. - vMU); c *= .80 + .20 * smoothstep(0., .16, e.x) * smoothstep(0., .16, e.y); c *= .97 + .03 * vMU.y;
+    #endif
+    c = mix(c, vec3(1.), .25 * F);` },
+  stationWall: { code: `
+    /* 1.2 公尺寬、約 1.05 公尺高的金黃烤漆板，細灰縫，深灰踢腳 */
+    float y = p.y - .15; vec2 id = vec2(floor(p.x / 1.2), floor(y / 1.05)); c = ${hex('#dca03a')} * (.965 + .07 * mHash(id));
+    c *= .90 + .14 * smoothstep(.2, 3., p.y); float j = max(mLine(p.x, 1.2, .014), mLine(y, 1.05, .014)); c = mix(c, ${hex('#a9a294')}, j * .8);
+    float ft = 1. - mStep(.15, p.y); c = mix(c, ${hex('#3b3a38')}, ft);
+    add = (mEnv(vec3(R.x, abs(R.y) + .25, R.z), .5) * .16 + vec3(1., .93, .78) * (.035 + .25 * F)) * (1. - ft) * (1. - j);` },
+  stationBand: { code: `c = ${hex('#1c4d9c')} * (1. - .35 * mLine(p.x, 2.4, .012)); add = vec3(.8, .9, 1.) * (.012 + .22 * F) + mEnv(vec3(R.x, abs(R.y) + .25, R.z), .5) * .08;` },
+  stoneFloor: { floor: 1, code: `
+    /* 0.4 公尺見方的灰石材，每塊深淺略不同 */
+    vec2 id = floor(p / .4); c = ${hex('#aaa79e')} * (.93 + .12 * mHash(id)); float j = max(mLine(p.x, .4, .010), mLine(p.y, .4, .010)); c = mix(c, ${hex('#77746c')}, j * .75);
+    add = mEnv(R, .9) * (.10 + .45 * F) + vec3(.9, .8, .6) * .10 * F;` },
+  stoneDark: { floor: 1, code: `
+    vec2 id = floor(p / .4); c = ${hex('#5d5d5a')} * (.94 + .12 * mHash(id)); float j = max(mLine(p.x, .4, .010), mLine(p.y, .4, .010)); c = mix(c, ${hex('#45443f')}, j * .75);
+    add = mEnv(R, .8) * (.10 + .45 * F) + vec3(.9, .8, .6) * .08 * F;` },
+  mallFloor: { floor: 1, code: `
+    /* 0.8 公尺見方的米色亮面石材 */
+    vec2 id = floor(p / .8); float h = mHash(id); vec2 w = p * 2.1 + h * 17.; float v = sin(w.x + 1.7 * sin(w.y * .8 + h * 6.)) * sin(w.y * 1.3 + 1.2 * sin(w.x * .7));
+    c = ${hex('#cfb48b')} * (.965 + .06 * h + .035 * v); float j = max(mLine(p.x, .8, .008), mLine(p.y, .8, .008)); c = mix(c, ${hex('#a08660')}, j * .7);
+    add = mEnv(R, .28) * vec3(1., .88, .66) * (.20 + .6 * F) + vec3(1., .80, .50) * (.02 + .22 * F);` },
+  mallWall: { code: `
+    /* 米色石材牆：1.2 × 0.6 公尺，往上漸亮（天花凹槽的暖光） */
+    vec2 id = vec2(floor(p.x / 1.2), floor(p.y / .6)); c = ${hex('#cdb48c')} * (.96 + .07 * mHash(id)); c *= mix(vec3(.88, .86, .84), vec3(1.10, 1.05, .96), smoothstep(.3, 3.2, p.y));
+    c = mix(c, ${hex('#8d7753')}, max(mLine(p.x, 1.2, .010), mLine(p.y, .6, .010)) * .7); add = vec3(1., .85, .6) * (.01 + .14 * F);` },
+  stationCeil: { code: `c = ${hex('#a39e92')}; c = mix(c, ${hex('#4b4840')}, mLine(p.y, .3, .022) * .9); add = vec3(1., .86, .5) * .18 * F;` },
+  goldFrame: { code: `c = ${hex('#c8963a')}; float s = .5 + .5 * sin(R.y * 3.2 + .8); add = ${hex('#ffdf95')} * (.05 + .22 * s * s + .35 * F);` },
+  doorMetal: { code: `c = ${hex('#a9abab')}; float s = .5 + .5 * sin(R.y * 2.6 + R.x * 1.2 + .5); add = vec3(.95, .97, 1.) * (.02 + .12 * s * s + .25 * F);` },
+  escSteel: { code: `c = ${hex('#a7a9a8')}; float s = .5 + .5 * sin(R.y * 4.2 + .4); add = vec3(1., .97, .9) * (.02 + .22 * s * s * s + .3 * F) + mEnv(vec3(R.x, abs(R.y) + .1, R.z), .6) * .15;` },
+  platformDoor: { code: `
+    /* 半高月台門：下半銀色金屬、中間深色玻璃、頂端藍色扶手；1.5 公尺高，每 1.2 公尺一片 */
+    float x = abs(fract(p.x / 1.2) - .5) * 1.2, y = p.y; float gl = mStep(.52, y) * (1. - mStep(1.36, y)) * (1. - mStep(.535, x));
+    c = mix(${hex('#b4b7b8')}, ${hex('#39444c')}, gl); c = mix(c, ${hex('#1f5cae')}, mStep(1.42, y) * (1. - mStep(1.52, y))); c = mix(c, ${hex('#6d7072')}, mLine(p.x, 1.2, .012) * (1. - gl)); c *= mix(1., .8, 1. - mStep(.1, y));
+    float s = .5 + .5 * sin(p.x * 1.1 + p.y * 1.5 + R.x * 2.); add = vec3(.9, .96, 1.) * (gl * .10 * s * s + .02 + .22 * F);` },
+  clearGlass: { glass: 1, code: `
+    float s = smoothstep(.55, 1., .5 + .5 * sin(p.x * .9 + p.y * .55 + R.x * 2.2)); c = vec3(0.); add = mix(vec3(.60, .70, .74), vec3(.95, .93, .86), s) * .8; alpha = .09 + .13 * s + .45 * F;` },
+  doorGlass: { glass: 1, code: `
+    float s = smoothstep(.5, 1., .5 + .5 * sin(p.x * 1.3 + p.y * .7 + R.x * 2.2)); c = ${hex('#2a3236')}; add = vec3(1., .84, .55) * .16 * exp(-p.y * .9) + vec3(.85, .92, .96) * (.13 * s + .4 * F); alpha = .58 + .3 * F;` },
+  pattern: { lit: false, uniforms: 1, code: `
+    /* 自創花紋：四分之一圓弧隨機轉向，接成連續的金色水流線，交點放小菱形 */
+    vec2 q = p / mSize, id = floor(q), f = fract(q); if (mHash(id + 3.) > .5) f.x = 1. - f.x; float a = max(fwidth(q.x) + fwidth(q.y), 1e-4) * .7;
+    float d = min(length(f), length(f - 1.)), l = 0.; for (int i = 0; i < 3; i++) l = max(l, 1. - smoothstep(.022, .022 + a, abs(d - .36 - .14 * float(i))));
+    vec2 e = abs(fract(q + .5) - .5); float m = 1. - smoothstep(.10, .10 + a, e.x + e.y); l = max(l * min(1., .05 / a), m);
+    c = mix(mBg * (.9 + .2 * vMU.y), mFg, l); c = mix(c, vec3(1.), .12 * F);` },
+};
+
+const cache = new Map();
+export function mat(name, opt = {}) {
+  const D = DEF[name]; if (!D) { console.warn('沒有這種材質', name); return mat('mallWall', opt); }
+  const bg = opt.bg || '#1f2a38', fg = opt.fg || '#d9ac52', size = opt.size || .5, key = [name, opt.tint ? 't' : '', opt.lamp === 'z' ? 'z' : '', opt.double ? 'd' : '', opt.geoUV ? 'u' : '', D.uniforms ? bg + fg + size : ''].join('|');
+  if (cache.has(key)) return cache.get(key);
+  const m = D.lit === false ? new T.MeshBasicMaterial({ toneMapped: false }) : new T.MeshLambertMaterial(); m.name = name; m.dithering = true; m.vertexColors = !!opt.tint; if (opt.double) m.side = T.DoubleSide;
+  if (D.glass) { m.transparent = true; m.depthWrite = false; }
+  m.defines = {}; if (opt.geoUV) m.defines.M_GEOUV = ''; if (opt.lamp === 'z') m.defines.M_LAMPZ = '';
+  m.onBeforeCompile = s => {
+    s.vertexShader = V_HEAD + s.vertexShader.replace('#include <project_vertex>', V_BODY + '#include <project_vertex>');
+    let u = ''; if (D.uniforms) { s.uniforms.mBg = { value: new T.Color(bg) }; s.uniforms.mFg = { value: new T.Color(fg) }; s.uniforms.mSize = { value: size }; u = 'uniform vec3 mBg, mFg; uniform float mSize;\n'; }
+    s.fragmentShader = u + COMMON + (D.pre || '') + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n vec3 mAdd; {' + HEAD + D.code + '\n diffuseColor.rgb *= c; diffuseColor.a *= alpha; mAdd = add; }').replace('#include <opaque_fragment>', 'outgoingLight += mAdd;\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'mats:' + name; cache.set(key, m); return m;
+}
+
+/* 收集四邊形和方塊，同一種材質合成一個網格 */
+class Parts {
+  constructor() { this.m = new Map(); }
+  get(m) { if (!this.m.has(m)) this.m.set(m, { p: [], n: [], u: [], i: [] }); return this.m.get(m); }
+  face(m, a, b, c, d, n, uv = [0, 0, 1, 0, 1, 1, 0, 1]) { const q = this.get(m), o = q.p.length / 3; q.p.push(...a, ...b, ...c, ...d); for (let k = 0; k < 4; k++) q.n.push(...n); q.u.push(...uv); q.i.push(o, o + 1, o + 2, o, o + 2, o + 3); return this; }
+  quad(m, x0, x1, y0, y1, z, uv) { return this.face(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, 1], uv); }
+  box(m, x0, x1, y0, y1, z0, z1) {
+    this.quad(m, x0, x1, y0, y1, z1); this.face(m, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]); this.face(m, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]);
+    this.face(m, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0]); return this.face(m, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
+  }
+  /** 外框：四邊寬 t、厚 z0～z1 */
+  frame(m, x0, x1, y0, y1, t, z0, z1, bottom = true) { this.box(m, x0, x0 + t, y0, y1, z0, z1).box(m, x1 - t, x1, y0, y1, z0, z1).box(m, x0 + t, x1 - t, y1 - t, y1, z0, z1); if (bottom) this.box(m, x0 + t, x1 - t, y0, y0 + t, z0, z1); return this; }
+  build(name) { const g = new T.Group(); g.name = name; for (const [m, q] of this.m) { const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(q.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(q.n, 3)); b.setAttribute('uv', new T.Float32BufferAttribute(q.u, 2)); b.setIndex(q.i); const o = new T.Mesh(b, m); o.name = name + '_' + m.name; g.add(o); } return g; }
+}
+
+let spill = null;
+function spillMat() { // 地上的金光：把地板染成金色（不用相加混色，亮地板上不會過曝）；四邊平滑歸零，沒有方形邊界
+  return spill ??= Object.assign(new T.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 u; float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } void main() { float y = 1. - u.y, x = smoothstep(0., .25, u.x) * smoothstep(0., .25, 1. - u.x), a = x * y * y * (3. - 2. * y); gl_FragColor = vec4(mix(${hex('#e2a645')}, ${hex('#f9dc94')}, y * y), a * .62);
+#include <colorspace_fragment>
+ gl_FragColor.rgb += (h(gl_FragCoord.xy) - .5) / 255.; }` }), { name: 'goldSpill' });
+}
+
+const KIND = {
+  goldGlassWall(P, w, h) {
+    const n = Math.max(1, Math.round(w)), s = Math.max(1, Math.round(h / 4)), H = h / s, x = w / 2, g = mat('goldGlass', { geoUV: true }), f = mat('goldFrame');
+    // uv 是「設計公尺」：寬湊成整數片、每層對到 0～3.4（最上層不畫樓板帶，改用金框收邊）
+    for (let i = 0; i < s; i++) { const top = i === s - 1 ? 3.4 : 4; P.quad(g, -x, x, i * H, (i + 1) * H, 0, [0, i * 4, n, i * 4, n, i * 4 + top - .001, 0, i * 4 + top - .001]); }
+    P.box(f, -x, x, 0, .07, 0, .06).box(f, -x, x, h - .09, h, 0, .07).box(f, -x, -x + .06, .07, h - .09, 0, .06).box(f, x - .06, x, .07, h - .09, 0, .06);
+  },
+  adFrame(P, w, h) { const x = w / 2, t = Math.min(.07, w * .08, h * .08); P.frame(mat('doorMetal'), -x, x, 0, h, t, 0, .07).quad(mat('adBlank', { geoUV: true }), -x + t, x - t, t, h - t, .035); },
+  door(P, w, h) {
+    const x = w / 2, t = .07, m = mat('doorMetal'), f = mat('escSteel'), d = mat('stoneDark'), two = w >= 1.3; P.frame(f, -x, x, 0, h, t, 0, .09, false).quad(d, -x + t, x - t, 0, h - t, .004);
+    for (const [a, b, s] of two ? [[-x + t, 0, 1], [0, x - t, -1]] : [[-x + t, x - t, 1]]) { const A = a + .008, B = b - .008, hx = s > 0 ? B - .1 : A + .1; P.box(m, A, B, .012, h - t - .01, .005, .045).box(f, A + .03, B - .03, .04, .24, .045, .052).box(f, hx - .022, hx + .022, .86, 1.2, .045, .055).box(f, hx - .012, hx + .012, .9, 1.16, .075, .095).box(f, hx - .012, hx + .012, .9, .925, .055, .075).box(f, hx - .012, hx + .012, 1.135, 1.16, .055, .075); }
+  },
+  doorGlass(P, w, h) {
+    const x = w / 2, t = .06, f = mat('escSteel'), g = mat('doorGlass'), two = w >= 1.3, tr = h > 2.6 ? 2.3 : h - t; P.frame(f, -x, x, 0, h, t, 0, .09, false); if (tr < h - t) P.box(f, -x + t, x - t, tr, tr + .07, 0, .09).quad(g, -x + t, x - t, tr + .07, h - t, .03);
+    for (const [a, b, s] of two ? [[-x + t, 0, 1], [0, x - t, -1]] : [[-x + t, x - t, 1]]) { const A = a + .006, B = b - .006, hx = s > 0 ? B - .11 : A + .11; P.quad(g, A, B, .1, tr - .05, .03).box(f, A, B, .01, .1, .015, .05).box(f, A, B, tr - .05, tr - .005, .015, .05).box(f, A, A + .025, .1, tr - .05, .015, .05).box(f, B - .025, B, .1, tr - .05, .015, .05).box(f, hx - .015, hx + .015, .75, Math.min(1.65, tr - .15), .07, .1); }
+  },
+  pattern(P, w, h, o) { const x = w / 2, t = Math.min(.04, h * .06), n = Math.max(1, Math.round(h / (o.size || .5))), size = h / n; P.quad(mat('pattern', { ...o, size }), -x, x, 0, h, .012).frame(mat('goldFrame'), -x, x, 0, h, t, 0, .035); },
+  goldSpill(P, w, h) { const x = w / 2; P.face(spillMat(), [-x, 0, h], [x, 0, h], [x, 0, 0], [-x, 0, 0], [0, 1, 0], [0, 1, 1, 1, 1, 0, 0, 0]); },
+};
+export const MAT_NAMES = Object.keys(DEF).filter(n => n !== 'pattern'), PANEL_KINDS = Object.keys(KIND);
+export function panel(kind, w, h, opt = {}) { const P = new Parts(); if (!KIND[kind]) { console.warn('沒有這種面板', kind); kind = 'pattern'; } KIND[kind](P, w, h, opt); return P.build(kind); }
