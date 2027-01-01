@@ -4,12 +4,18 @@ import * as T from 'three';
 import { kit, own } from './mats.js';
 const BASE = new URL('../assets/', import.meta.url).href;
 /** 模型檔的版本（內容的前 8 碼），換檔時由 tools/kit_version.mjs 改 */
-export const KIT_V = {};
+export const KIT_V = {"arcade":"234abe15"};
 /**
  * 各區的擺放：PLACE[區] = { 檔名: [[節點, x, z, 轉角, y, 選項], …] }，區域座標。
  * 選項 roof：天花，看全站時收起來。fade：擋到鏡頭會變透明，值是 (鏡頭 x, z, 玩家 x, z) => 要不要透明；同一個 group 名稱的一起變。
  */
-export const PLACE = { 2: {}, 3: {} };
+const LX = 41, RX = 47.5, MX = 44.25, HC = 4.6, over = z => (cx, cz) => cz > z - 1.2 && cz < z + 3.4; // 走廊左牆、右牆、中線、天花；懸吊物在鏡頭前面不遠就變透明
+export const PLACE = { 2: {}, 3: { arcade: [
+  ...[24, 20].flatMap(z => [['ar_entry_glass', LX, z, 90], ['ar_entry_panel', RX, z, 270], ['ar_ceil_entry', MX, z, 0, 5.1, { roof: 1 }]]),
+  ['ar_wall_stone', LX, 16, 90], ['ar_shop_door', LX, 12, 90], ['ar_shop_glass', LX, 8, 90], ['ar_column', LX, 6.4, 90], ['ar_wall_stone', RX, 16, 270], ['ar_shop_window', RX, 12, 270], ['ar_shop_window', RX, 8, 270], ['ar_column', RX, 10, 270],
+  ['ar_ceil_start', MX, 16, 0, HC, { roof: 1 }], ['ar_ceil_b', MX, 12, 0, HC, { roof: 1 }], ['ar_ceil', MX, 8, 0, HC, { roof: 1 }], ['ar_beam', MX, 18, 0, HC, { roof: 1 }], ['ar_beam_out', MX, 6, 0, HC, { roof: 1 }], ['ar_edge_tall', RX, 18, 270], ['ar_edge_tall', LX, 18, 90], ['ar_blade_sign', LX, 14.2, 90, 2.75], ['ar_cctv', RX, 15.2, 270, 2.7],
+  ['ar_hang_sign', MX, 17.2, 0, HC, { fade: over(17.2) }], ...[13.2, 11.2, 9.2].map(z => ['ar_screen', MX, z, 0, HC, { fade: over(z) }]),
+] } };
 
 const files = {}; // 同時要的只解一次，用完就放掉
 const open = (gl, n) => files[n] ??= gl.loadAsync(`${BASE}kit-${n}.glb?v=${KIT_V[n] || ''}`).then(g => { kit(g.scene); return g; }).finally(() => setTimeout(() => delete files[n], 0));
