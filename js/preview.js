@@ -46,7 +46,7 @@ function step(dt, mx, mz) {
 // ---------- 自動走：地面 → 車廂 ----------
 function route() {
   const L = [], at = (i, x, z, tag) => { const o = ZONES[i].origin; L.push({ x: x + o[0], z: z + o[2], tag }); }, down = k => { const w = world.wells[k], l = w.lanes[w.w.side > 0 ? 0 : 1]; const s = w.w.side; L.push({ x: w.w.x + s * .9, z: w.zh, tag: `${ZONES[w.w.high].name}` }, { x: l.x, z: w.b - .9 }, { x: l.x, z: w.b + .1, tag: `上層小廳 ${k}` }, { x: l.x, z: w.a + .5, esc: true, tag: `手扶梯 ${ZONES[w.w.high].key}→${ZONES[w.w.low].key}` }, { x: w.w.x + s * 1.2, z: w.zl }, { x: w.w.x - s * .6, z: w.zl, tag: `下層小廳 ${k}` }); };
-  at(3, 17.5, 1); at(3, 15, 0); down(2); at(2, 28.6, 0); at(2, 29.5, 1); at(2, 29.5, 9); at(2, 31, 10); down(1); at(1, 37.2, -9.5); at(1, 37.2, -3); at(1, 32.4, .8); at(1, 27.8, .8); at(1, 27, 3.9); at(1, 8.5, 3.9); at(1, 4, 0); down(0); at(0, 9.4, 1.2); at(0, 10, 1.6); at(0, 10, 4.5, '月台層'); return L;
+  at(3, 44.2, 1.5); at(3, 42.5, .6); down(2); at(2, 35, 0); at(2, 36.5, 1.5); at(2, 36.5, 26); at(2, 38, 28); down(1); at(1, 37.2, 7); at(1, 37.2, 2); at(1, 32.4, .8); at(1, 27.8, .8); at(1, 27, 3.9); at(1, 8.5, 3.9); at(1, 4, 0); down(0); at(0, 9.4, 1.2); at(0, 10, 1.6); at(0, 10, 4.5, '月台層'); return L;
 }
 async function auto() { if (S.mode !== 'walk') await setMode('walk'); await go(3); S.auto = { L: route(), k: 0, t: 0, last: 0, log: [], wait: 0 }; }
 function autoStep(dt) {
