@@ -54,7 +54,7 @@ export class GuestSession {
   state(s) {
     if (!s) return; const last = this.tl.last; this.tl.push(s, clock()); if (last && s.w < last.w) return; const S = this.sim, q = s.P[this.me], p = S.P[this.me]; s.P.forEach((v, k) => { const o = S.P[k]; o.done = v.done; o.rank = v.rank; if (k !== this.me) o.left = v.left; }); if (s.age === 255 || s.age > 90) return;
     // 房主算的位置，和我當時預測的位置差多少；差太多直接移過去，其他的之後慢慢補
-    const h = this.seq - (this.seq - s.ack & 65535) + s.age - 1; if (h < 0 || h > this.seq || this.seq - h > 500) return; const ex = q.x - this.hx[h & 511] - this.cx, ez = q.z - this.hz[h & 511] - this.cz; this.err = Math.hypot(ex, ez); this.ex = ex; this.ez = ez; if (this.err > 2.5) { this.shift(ex, ez); this.px = S.x[p.i]; this.pz = S.z[p.i]; this.ex = this.ez = 0; } const d = turn(q.ra - q.yaw - p.rb); if (Math.abs(d) > .2) p.rb += d * .3; /* 傘被卡住的程度以房主為準 */
+    const h = Math.min(this.seq - 1, this.seq - (this.seq - s.ack & 65535) + s.age - 1); /* 房主可能比我多算一步，那一步我還沒有紀錄 */ if (h < 0 || this.seq - h > 500) return; const ex = q.x - this.hx[h & 511] - this.cx, ez = q.z - this.hz[h & 511] - this.cz; this.err = Math.hypot(ex, ez); this.ex = ex; this.ez = ez; if (this.err > 2.5) { this.shift(ex, ez); this.px = S.x[p.i]; this.pz = S.z[p.i]; this.ex = this.ez = 0; } const d = turn(q.ra - q.yaw - p.rb); if (Math.abs(d) > .2) p.rb += d * .3; /* 傘被卡住的程度以房主為準 */
   }
   shift(a, b) { const S = this.sim, i = S.P[this.me].i; S.x[i] += a; S.z[i] += b; this.cx += a; this.cz += b; }
   crowd(b) {
