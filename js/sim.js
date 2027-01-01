@@ -2,11 +2,11 @@
 // 整站是一張平面地圖（見 space.js），路人和玩家放在同一組陣列：0～n-1 是路人，n 之後是玩家。
 import { GAME, MOVE, JAM, SOLO, ROD, PUSH, SURGE, GAP, CROWD, STUCK } from './config.js';
 import { areaOf, laneAt, WG, GATE, CARS, EDGE, INSIDE, BELT } from './space.js';
-import { ZONES, SPAWN } from './layout.js';
+import { ZONES, SPAWN, START, BACK, SPOTS, SPARE } from './layout.js';
 export const DT = 1 / GAME.tick;
 /** 各區可以左右散開的走道（世界座標，見 layout.js 的 legs）；往下走的人在這幾段佔滿整個寬度，轉彎、靠近手扶梯口和閘門才收攏 */
 const LEGS = ZONES.map(Z => Z.legs.map(([a, b, c, d, ax, s]) => [a, b, c + Z.origin[2], d + Z.origin[2], ax === 'x', s])), legAt = (a, x, z) => LEGS[a].findIndex(g => x > g[0] && x < g[1] && z > g[2] && z < g[3]);
-const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, OZ = ZONES.map(z => z.origin[2]);
+const hyp = (a, b) => Math.sqrt(a * a + b * b), clamp = (v, a, b) => v < a ? a : v > b ? b : v, OZ = ZONES.map(z => z.origin[2]), FILL = SPOTS.map(([x, z, a, d]) => [x, z + OZ[a], a, d]);
 export const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 /** 路人模型的種類數；畫面那邊照這個數字準備 */
 export const MODELS = 12;
@@ -20,7 +20,7 @@ export class Sim {
     this.kind = new Uint8Array(m); this.pick = new Int8Array(m).fill(-1); this.door = new Int8Array(m); this.area = new Int8Array(m); this.home = new Int8Array(m); this.model = new Uint8Array(m); this.lane = new Int8Array(m).fill(-1);
     this.head = new Int32Array(GW * GH); this.next = new Int32Array(m); this.t = 0; this.tick = 0; this.over = false; this.events = []; this.boarded = 0; this.target = [...zone, ...well]; this.count = new Int32Array(7);
     const at = a => a < 4 ? nav.spotIn(R, a) : nav.spot(R, WG[a - 4].L, WG[a - 4].R, WG[a - 4].zh - 2.8, WG[a - 4].zl + 2.8);
-    let i = 0; this.target.forEach((c, a) => { for (let k = 0; k < c; k++, i++) { let p = null; for (let q = 0; q < 14; q++) { const s = at(a); if (!s || a === 3 && q < 13 && s[0] > 14 && s[1] > OZ[3] + 7.4 && s[1] < OZ[3] + 11) continue; /* 起跑的位置留空 */ p = s; let near = false; for (let j = Math.max(0, i - k); j < i; j++) if (hyp(this.x[j] - s[0], this.z[j] - s[1]) < .5) { near = true; break; } if (!near) break; } p ??= [[2, 0], [2, OZ[1]], [4, OZ[2]], [6, OZ[3]]][a] || [WG[a - 4].lanes[0].x, WG[a - 4].b - 1]; this.#ped(i, p[0], p[1], a); } });
+    let i = 0; this.target.forEach((c, a) => { for (let k = 0; k < c; k++, i++) { let p = null; for (let q = 0; q < 14; q++) { const s = at(a); if (!s || a === 3 && q < 13 && s[0] > START[0] && s[1] > OZ[3] + START[2] && s[1] < OZ[3] + START[3]) continue; /* 起跑的位置留空 */ p = s; let near = false; for (let j = Math.max(0, i - k); j < i; j++) if (hyp(this.x[j] - s[0], this.z[j] - s[1]) < .5) { near = true; break; } if (!near) break; } p ??= (a < 4 && [SPARE[a][0], SPARE[a][1] + OZ[a]]) || [WG[a - 4].lanes[0].x, WG[a - 4].b - 1]; this.#ped(i, p[0], p[1], a); } });
     this.P = Array.from({ length: players }, (_, k) => { const i = n + k; this.x[i] = SPAWN(k)[0]; this.z[i] = OZ[3] + SPAWN(k)[1]; this.r[i] = MOVE.r; this.yaw[i] = Math.PI; this.model[i] = k; this.area[i] = 3;
       return { i, mx: 0, mz: 0, rx: 0, rz: 0, push: false, dash: 0, busy: 0, act: false, jam: false, rb: 0, ux: 0, uz: -1, ra: 0, re: ROD.rest, rodT: 0, hard: 0, press: 0, stag: 0, safe: 0, done: 0, rank: 0, left: 0, slim: 0, ghost: 0, best: 9e9, idle: 0, mark: [9e9, 0], ahead: 0, dens: 0, stuck: 0, hits: 0, shoves: 0, oz: 0 }; });
     for (const p of this.P) p.left = this.left(p); this.#hash();
@@ -90,7 +90,7 @@ export class Sim {
     if (!rest) for (let i = K % 3; i < n; i += 3) if (vx[i] * vx[i] + vz[i] * vz[i] > .06) { let d = Math.atan2(vx[i], vz[i]) - this.yaw[i]; d -= Math.round(d / 6.2832) * 6.2832; this.yaw[i] += d * Math.min(1, D * 16); }
     for (const p of this.P) { const i = p.i; area[i] = areaOf(x[i], z[i]); p.left = this.left(p); const line = EDGE + .5; if (!p.done && area[i] === 0 && z[i] > line) { p.done = this.t - (p.oz < line ? DT * (z[i] - line) / (z[i] - p.oz) : 0); /* 一步之內是哪一刻跨進車廂，計時才準到 0.01 秒 */ p.rank = ++this.boarded; p.left = 0; p.dash = 0; this.events.push({ e: 'board', k: i - n, rank: p.rank }); } p.oz = z[i]; }
     // ---- 人流補充：車廂太滿就讓最早上車的離開，補到最缺人的區 ----
-    if (car > CROWD.inCar && oldest >= 0 && (this.lite || T % 3 === 0)) this.#refill(oldest); if (T % 2 === 0) { const i = this.rnd() * n | 0, a = area[i]; if (this.count[a] > this.target[a] * 1.15 && this.P.every(p => hyp(x[i] - x[p.i], z[i] - z[p.i]) > 20)) this.#refill(i); } /* 積太多人又沒人看到的地方，勻到缺人的區 */ if (T % 6 === 0) for (let i = T / 6 % 9 | 0; i < n; i += 9) if (this.kind[i] === UP && area[i] === 3 && z[i] > OZ[3] + 11.4) { this.#refill(i); break; }
+    if (car > CROWD.inCar && oldest >= 0 && (this.lite || T % 3 === 0)) this.#refill(oldest); if (T % 2 === 0) { const i = this.rnd() * n | 0, a = area[i]; if (this.count[a] > this.target[a] * 1.15 && this.P.every(p => hyp(x[i] - x[p.i], z[i] - z[p.i]) > 20)) this.#refill(i); } /* 積太多人又沒人看到的地方，勻到缺人的區 */ if (T % 6 === 0) for (let i = T / 6 % 9 | 0; i < n; i += 9) if (this.kind[i] === UP && area[i] === 3 && z[i] > OZ[3] + BACK - .2) { this.#refill(i); break; }
     if (this.t >= GAME.time || this.P.every(p => p.done)) { this.over = true; this.events.push({ e: 'end' }); }
   }
   /** 連線的訪客用：只先算自己這一位，周圍的人照收到的位置。真正的結果以房主為準 */
@@ -109,11 +109,11 @@ export class Sim {
     for (let w = 0; w < SURGE.add; w++) { const s = nav.spot(this.rnd, u - 1.3, u + 1.3, v - 1.3, v + 1.3); if (!s || !this.#hidden(...s)) continue; let i = -1; for (let t = 0; t < 14 && i < 0; t++) { const j = this.rnd() * n | 0, a = this.area[j]; if (a < 4 && this.su[j] <= 0 && this.count[a] > this.target[a] * .8 && this.P.every(o => hyp(x[j] - x[o.i], z[j] - z[o.i]) > 20)) i = j; } if (i < 0) return; this.#ped(i, s[0], s[1], areaOf(...s)); this.kind[i] = DOWN; this.su[i] = 3; this.lx[i] = s[0]; this.lz[i] = s[1]; }
   }
   /** 這個點每位玩家都看不到：17 公尺外，或 9 公尺外而且有牆擋住；起點後方的入口在鏡頭背後，3 公尺就好 */
-  #hidden(u, v) { const door = areaOf(u, v) === 3 && v > OZ[3] + 11.3; return this.P.every(p => { const X = this.x[p.i], Z = this.z[p.i], d = hyp(u - X, v - Z); if (d > 17 || door && d > 3) return true; if (d < 9) return false; for (let t = .5; t < d; t += .4) if (!this.nav.ok(X + (u - X) * t / d, Z + (v - Z) * t / d)) return true; return false; }); }
+  #hidden(u, v) { const door = areaOf(u, v) === 3 && v > OZ[3] + BACK; return this.P.every(p => { const X = this.x[p.i], Z = this.z[p.i], d = hyp(u - X, v - Z); if (d > 17 || door && d > 3) return true; if (d < 9) return false; for (let t = .5; t < d; t += .4) if (!this.nav.ok(X + (u - X) * t / d, Z + (v - Z) * t / d)) return true; return false; }); }
   /** 掉出可走範圍（被擠進牆角）時，找旁邊最近的可走點 */
   #save(i, o) { for (let r = .12; r < .7; r += .12) for (let k = 0; k < 8; k++) { const a = o.x + Math.cos(k * .785) * r, b = o.z + Math.sin(k * .785) * r; if (this.nav.ok(a, b) && areaOf(a, b) === areaOf(o.x, o.z) && (!this.lx || hyp(a - this.lx[i], b - this.lz[i]) < .8)) { o.x = a; o.z = b; return true; } } return false; }
   /** 補人的位置：每一區分散幾處，有轉角擋住的玩家離 14 公尺、沒遮蔽的離 20 公尺以上才補；起點後面 7 公尺 */
-  #refill(i) { const SP = [[4, OZ[2], 2, 20], [14, OZ[2] - 1, 2, 20], [29.5, OZ[2], 2, 14], [29.5, OZ[2] + 10, 2, 14], [17.5, OZ[3] + 12, 3], [19, OZ[3] - 2, 3, 14], [6, OZ[3] + 2, 3, 20], [37, OZ[1] - 11, 1, 14], [37, OZ[1] + 3, 1, 14], [18, OZ[1] - 4, 1, 20], [18, OZ[1] + 4, 1, 20], [46, 0, 0, 20], [34, -1.6, 0, 20]]; let b = null, v = -1e9; for (const s of SP) { let near = 9e9; for (const p of this.P) near = Math.min(near, hyp(this.x[p.i] - s[0], this.z[p.i] - s[1])); if (near < (s[3] || 7)) continue; const d = this.target[s[2]] - this.count[s[2]] + this.rnd() * 8; if (d > v) { v = d; b = s; } } if (!b) return; const s = this.nav.spot(this.rnd, b[0] - .7, b[0] + .7, b[1] - .7, b[1] + .7); if (!s) return; this.#ped(i, s[0], s[1], b[2]); if (this.kind[i] !== DOWN) this.kind[i] = DOWN; this.lx[i] = s[0]; this.lz[i] = s[1]; }
+  #refill(i) { let b = null, v = -1e9; for (const s of FILL) { let near = 9e9; for (const p of this.P) near = Math.min(near, hyp(this.x[p.i] - s[0], this.z[p.i] - s[1])); if (near < (s[3] || 7)) continue; const d = this.target[s[2]] - this.count[s[2]] + this.rnd() * 8; if (d > v) { v = d; b = s; } } if (!b) return; const s = this.nav.spot(this.rnd, b[0] - .7, b[0] + .7, b[1] - .7, b[1] + .7); if (!s) return; this.#ped(i, s[0], s[1], b[2]); if (this.kind[i] !== DOWN) this.kind[i] = DOWN; this.lx[i] = s[0]; this.lz[i] = s[1]; }
 
   #player(p) {
     const { x, z, vx, vz, kx, kz, n } = this, i = p.i, dn = v => Math.max(0, v - DT); p.stag = dn(p.stag); p.safe = dn(p.safe); p.hard = dn(p.hard); p.press = dn(p.press); p.busy = dn(p.busy); if (p.done) { p.mx = p.mz = p.rx = p.rz = 0; p.push = false; }

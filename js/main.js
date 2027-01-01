@@ -15,7 +15,7 @@ import { areaOf, heightAt, WG } from './space.js';
 import { play, wake, rest, setMute, muted } from './sound.js';
 const $ = q => document.querySelector(q), body = document.body, store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
 const coarse = matchMedia('(pointer:coarse)').matches; body.classList.toggle('touch', coarse); addEventListener('touchstart', () => body.classList.add('touch'), { once: true, passive: true });
-const renderer = new T.WebGLRenderer({ canvas: $('#view'), antialias: devicePixelRatio < 2, powerPreference: 'high-performance' }); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+const renderer = new T.WebGLRenderer({ canvas: $('#view'), stencil: true, antialias: devicePixelRatio < 2, powerPreference: 'high-performance' }); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .1, 120), hemi = new T.HemisphereLight('#fff6e8', '#d8cdbb', 2.2), sun = new T.DirectionalLight('#fff0d8', 1.5); scene.add(hemi, sun, sun.target); const NIGHT = new T.Color('#131a2c'), DARK = new T.Color('#2b2a28'); scene.background = NIGHT;
 const world = new World(renderer, scene, cam), crowd = new CrowdView(scene); world.game = true; world.roofless = true;
 const G = { state: 'load', ses: null, yaw: 0, pitch: 0, idle: 9, eye: new T.Vector3(), look: new T.Vector3(), dist: 5.2, count: 0, wait: false, q: -1, lv: coarse ? 1 : 2, skin: (parseInt(store.get('mrtSkin')) || 0) & 3, mode: 'solo', me: 0, opt: {}, fps: 60, slow: 0 };
@@ -123,4 +123,4 @@ function frame(now) {
   if (G.q < 0 && !G.count) { G.slow = G.fps < 40 ? G.slow + dt : 0; if (G.slow > 3 && G.lv > 0) { G.lv--; G.slow = 0; G.fps = 60; setQ(-1); } }
 }
 window.mrtG = { G, night, world, crowd, input, renderer, scene, cam, push, begin, home, finish, setPause, board, local, openRank, room, get nav() { return nav; } };
-busy('準備中', .1); await Promise.all([world.init(), crowd.init(p => busy('準備中', .1 + p * .8))]); nav = new Nav(world.meta.box); setQ(+(store.get('mrtQ') ?? -1)); busy(null); window.mrtUp = true; home(); online?.init({ room, begin, home, toast, me: () => ({ name: myName(), skin: G.skin }), skins }); requestAnimationFrame(frame); world.ensure(3).then(() => world.ensure(2));
+busy('準備中', .1); await Promise.all([world.init(), crowd.init(p => busy('準備中', .1 + p * .8))]); crowd.nav = nav = new Nav(world.meta.box); setQ(+(store.get('mrtQ') ?? -1)); busy(null); window.mrtUp = true; home(); online?.init({ room, begin, home, toast, me: () => ({ name: myName(), skin: G.skin }), skins }); requestAnimationFrame(frame); world.ensure(3).then(() => world.ensure(2));
