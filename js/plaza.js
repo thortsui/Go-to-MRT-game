@@ -18,8 +18,8 @@ function tree(g, x, z, k) { const H = 2.6 + .5 * rnd(k, 1); g.cyl(x, z, .11, 0, 
 /** 樓群剪影；dir 是朝向廊道的方向（1 朝南、-1 朝北） */
 function towers(g, x0, n, z, dir, seed, max) { const B = ['#232c3c', '#2b3446', '#262a3a', '#30394a', '#212a36']; for (let k = 0; k < n; k++) { const x = x0 + k * 9, H = 9 + (max - 9) * rnd(k, seed), W = 7 + 1.6 * rnd(k, seed, 2), f = z - dir * 3 * rnd(k, seed, 5), b = f - dir * 8; g.box(x, x + W, 0, H, f, b, B[k % 5], 'wall'); const F = f + dir * .03; for (let y = 1.2; y < H - 1.6; y += 2.5) for (let q = .6; q < W - 1.2; q += 1.5) { const v = rnd(k + seed, y, q); if (v < .5) continue; const a = x + q, c = a + 1.05, col = v > .9 ? '#9fb4cf' : v > .68 ? '#e3b667' : '#8a6a3c'; if (dir > 0) g.quad([a, y, F], [c, y, F], [c, y + 1.3, F], [a, y + 1.3, F], col, 'lamp'); else g.quad([c, y, F], [a, y, F], [a, y + 1.3, F], [c, y + 1.3, F], col, 'lamp'); } } }
 
-/** g：固定外殼；r：天花（遊戲中不畫）；s：招牌。hits 是被花台取代的小物件的碰撞長方形（區域座標） */
-export function plaza(Z, g, r, s, C, hits) {
+/** far：南側遠景（總覽時會蓋住下一層，要藏起來）；g：固定外殼；r：天花（遊戲中不畫）；s：招牌。hits 是被花台取代的小物件的碰撞長方形（區域座標） */
+export function plaza(Z, g, r, s, C, hits, far) {
   const { x0, x1, z0, z1, h } = Z, OPEN = [26, 38];
   // 地板：香檳色石材，兩道金色嵌條
   for (const [a, b] of [[-6, -2], [2, 6]]) g.floor(x0, x1, a, b, 0, C.floor); for (const q of [-2, 2]) g.box(x0, x1, -.01, .006, q - .05, q + .05, GOLD.mid); g.floor(20, 32, 6, 10, .001, C.floor); g.floor(17, 20, -2, 2, .001, C.floor);
@@ -39,10 +39,10 @@ export function plaza(Z, g, r, s, C, hits) {
   for (let z = z0; z < 22; z += 2) for (const [a, b] of z < z1 ? [[3, 4], [4, 5.4], [5.4, 7]] : [[0, 2.3], [2.3, 4.6], [4.6, 7]]) g.box(x1 + .02, x1 + .3, a + .015, b - .015, z + .015, z + 1.985, (z + a) % 3 > 1.5 ? C.cream : GOLD.hi, 'plastic'); g.box(x1 + .12, x1 + .2, 0, 7, 6.02, 22, GOLD.lo); g.box(x1 + .12, x1 + .2, 3, 7, z0, z1, GOLD.lo);
   // 街道：南北兩側
   const street = '#34373e', walk = '#77726a'; g.floor(x0 - 4, x1 + 4, -10, -6, -.004, walk); g.box(x0 - 26, x1 + 24, -.4, -.03, -60, -10, street, 'wall');
-  g.floor(x0 - 4, 20, -6.5, 10.5, -.006, walk).floor(20, x1, 6.5, 14, -.006, walk); g.box(x0 - 26, x1 + .1, -.4, -.03, 6, 52, street, 'wall'); g.box(x0 - 26, x0, -.4, -.035, -10, 6, street, 'wall');
+  g.floor(x0 - 4, 20, -6.5, 10.5, -.006, walk).floor(20, x1, 6.5, 14, -.006, walk); far.box(x0 - 26, x1 + .1, -.4, -.03, 6, 52, street, 'wall'); g.box(x0 - 26, x0, -.4, -.035, -10, 6, street, 'wall');
   for (let x = x0 - 20; x < x1 + 10; x += 5) g.box(x, x + 2.4, -.03, -.022, -18.1, -17.95, '#b9b6ab', 'wall');
   [22, 29.5, 34.5, 42.5, 47].forEach((x, k) => tree(g, x, -10.9, k)); [34, 39, 44.5].forEach((x, k) => tree(g, x, 8.6, k + 6)); [22, 27, 31].forEach((x, k) => tree(g, x, 12.4, k + 10)); [[15.5, -5.5], [14.5, 4.5]].forEach(([x, z], k) => tree(g, x, z, k + 14));
-  towers(g, x0 - 24, 9, -27, 1, 3, 26); towers(g, x0 - 24, 6, 27, -1, 11, 24);
-  for (const [n, z] of [[6, -5], [6, 14]]) g.box(-8, -7.4, 0, 9 + n, z - 8, z + 8, '#262f40', 'wall');
+  towers(g, x0 - 24, 9, -27, 1, 3, 26); towers(far, x0 - 24, 6, 27, -1, 11, 24);
+  for (const [n, z] of [[6, -5], [6, 14]]) far.box(-8, -7.4, 0, 9 + n, z - 8, z + 8, '#262f40', 'wall');
   s.text('轉運站　公車月台', [26, 3.35, -5.98], 2.0, .3, 0, { bg: C.navy }); s.text('轉運站　公車月台', [38, 3.35, -5.98], 2.0, .3, 0, { bg: C.navy }); s.text('鯨尾站', [x1 - .03, 4.75, 0], 4.2, .8, 270, { bg: C.navy, bar: GOLD.mid });
 }

@@ -75,7 +75,7 @@ export class Signs {
 /** 每區的外殼。回傳 { solid, roof }，roof 是總覽時要藏起來的天花 */
 export function zoneShell(Z, i, mats, wells, hits = []) {
   use(PAL[i]);
-  const g = new Geo(), r = new Geo(), s = new Signs(), { x0, x1, z0, z1, h } = Z;
+  const g = new Geo(), r = new Geo(), far = new Geo(), s = new Signs(), { x0, x1, z0, z1, h } = Z;
   // 接手扶梯井的那面端牆，中間留門洞
   /** 吊牌：rot 是正面朝向；back 是背面的字 */
   const hang = (t, x, z, w, rot, o, back = t) => { g.box(x - (rot % 180 ? .05 : w / 2), x + (rot % 180 ? .05 : w / 2), 2.35, 2.8, z - (rot % 180 ? w / 2 : .05), z + (rot % 180 ? w / 2 : .05), C.dark); for (const d of [0, 180]) s.text(d ? back : t, [x + Math.sin((rot + d) * Math.PI / 180) * .056, 2.575, z + Math.cos((rot + d) * Math.PI / 180) * .056], w - .06, .4, rot + d, o); for (const q of [-.4, .4]) g.box(x + (rot % 180 ? -.015 : q * w - .015), x + (rot % 180 ? .015 : q * w + .015), 2.8, h, z + (rot % 180 ? q * w - .015 : -.015), z + (rot % 180 ? q * w + .015 : .015), C.steel); };
@@ -121,11 +121,11 @@ export function zoneShell(Z, i, mats, wells, hits = []) {
     for (const x of [8, 20, 31, 41]) s.ground('月台', x, .016, 0, 90);
   }
   if (i === 3) {
-    plaza(Z, g, r, s, C, hits);
+    plaza(Z, g, r, s, C, hits, far);
     for (const [x, z] of COLS) { g.cyl(x, z, .4, 0, h, GOLD.hi, 'plastic').cyl(x, z, .42, 2.1, 2.3, C.teal, 'plastic').cyl(x, z, .43, 0, .16, GOLD.lo, 'plastic').cyl(x, z, .46, h - .2, h, GOLD.mid, 'plastic').cyl(x, z, .41, 2.34, 2.4, GOLD.lamp, 'lamp'); }
     s.ground('月台', 26, .016, -3.6, 180); for (const x of [30, 37, 44]) s.ground('月台', x, .016, 0, 270);
   }
-  return { solid: g.build(mats, s), roof: r.build(mats), signs: s.list };
+  return { solid: g.build(mats, s), roof: r.build(mats), far: far.build(mats), signs: s.list };
 }
 
 const STEP = .4;
