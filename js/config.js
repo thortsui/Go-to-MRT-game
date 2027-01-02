@@ -63,6 +63,18 @@ export const FLICK = {
 };
 /** 飛起來的人：落地後幾秒內不會再被打飛；玩家落地後多久能動 */
 export const AIR = { safe: 2, up: .4 };
+/** 多人模式：比誰先上車，沒有計時。使用者決定：第一名上車後 15 秒關門；max 是保險，開局這麼多秒還沒人上車就結束（建議） */
+export const RACE = { close: 15, max: 300 };
+/** 販賣機道具，只有多人模式有。使用者決定：四種道具和效果、一次帶一個、同一台 3 秒後可以再領、每人各算各的、麥克風連自己也困住；其他數字是建議 */
+export const ITEM = {
+  kinds: ['water', 'boar', 'banana', 'mic'], name: { water: '水', boar: '野豬', banana: '香蕉皮', mic: '麥克風' },
+  touch: 1.6, again: 3, luck: 1, // 離販賣機多近就拿到、同一台隔幾秒能再拿、最後一名拿到水和野豬的機會多幾倍
+  safe: 4,           // 玩家被弄倒，爬起來之後幾秒內不會再中：道具很多，太短會一直躺著
+  water: { show: .6, r: 4.5, half: .87, far: [3, 3], time: [.5, .7], down: .8, well: .5 }, // 扇形多遠、左右各幾弧度；沖走幾公尺、滑多久、躺多久；手扶梯上打幾折
+  boar: { show: .7, dist: 3, half: .65, far: [2.8, 2], h: 2, time: [.7, .9], down: 1.15 }, // 衝多久、多遠；路線半寬；撞飛多遠、多高
+  banana: { back: .8, keep: 30, own: 1, most: 2, all: 12, r: .38, far: [.9, .9], time: [.35, .35], down: .75 }, // 丟在身後多遠、留幾秒、自己幾秒內不算、一人和全場最多幾個、踩到的範圍；滑倒共 1.1 秒
+  mic: { show: 3, r: 4, ring: 1.2, pull: 3.5, most: 60, rest: 4 }, // 困住幾秒、吸多遠的人、圍在多遠、吸過來多快、最多幾人、之後幾秒不會再被吸
+};
 /** 路人嚇到：程度 0～1，只是短暫的反應，不會跑掉。使用者決定要有，數字都是建議 */
 export const SCARE = {
   tap: .48, more: .35, calm: .3, // 被傘打到一下的程度、短時間內每多一下加多少、每秒消退多少
@@ -108,7 +120,7 @@ export const NAMES = ['小鯨', '阿海', '浪浪', '珊珊', '豆花', '米糕'
 export const clockText = t => { const m = GAME.clock0 + Math.floor(Math.min(GAME.time, Math.max(0, t)) / GAME.perMin); return (m >= 60 ? '01:' : '12:') + String(m % 60).padStart(2, '0'); };
 /** 連線（js/net.js、js/online.js）。時間都是毫秒，除了 proto 都是建議值。規則或封包格式有改，proto 就要加 1，新舊版才不會混在一起 */
 export const NET = {
-  proto: 8, prefix: 'thortsui-lastmrt-', snap: 66, // snap：玩家狀態大約多久一筆，給播放時間軸用
+  proto: 9, prefix: 'thortsui-lastmrt-', snap: 66, // snap：玩家狀態大約多久一筆，給播放時間軸用
   ping: 1000, quiet: 8000,      // 心跳間隔、多久沒消息算斷線
   dial: 9000, hello: 6000,      // 連線、等對方回話的時限
   load: 25000,                  // 開局時最多等別人載入多久

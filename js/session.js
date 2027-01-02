@@ -8,8 +8,8 @@ import { areaOf } from './space.js';
 const LEG = [6, 4, 2, 0, 5, 3, 1]; // 第幾區是路線上的第幾段：大廳→扶梯→商店街→扶梯→穿堂→扶梯→月台
 export class HostSession {
   /** humans：真人的座位編號；其他座位由電腦補 */
-  constructor(nav, { seed = Date.now() & 0xfffffff, name = '', crowd = 1, humans = [0], bots = GAME.players - humans.length, skin = 0, skins = 4, roster = null, creep } = {}) { // roster：連線時照房間名單 [{ name, skin, bot }] 排座位
-    this.sim = new Sim(nav, { seed, players: roster ? roster.length : humans.length + bots, creep, crowd }); const R = this.sim.rnd, pool = NAMES.filter(v => v !== name).sort(() => R() - .5), STY = ['all', 'all', 'both', 'push', 'umb', 'all', 'push'];
+  constructor(nav, { seed = Date.now() & 0xfffffff, name = '', crowd = 1, humans = [0], bots = GAME.players - humans.length, skin = 0, skins = 4, roster = null, creep, race = false } = {}) { // roster：連線時照房間名單 [{ name, skin, bot }] 排座位
+    this.sim = new Sim(nav, { seed, players: roster ? roster.length : humans.length + bots, creep, crowd, race }); const R = this.sim.rnd, pool = NAMES.filter(v => v !== name).sort(() => R() - .5), STY = ['all', 'all', 'both', 'push', 'umb', 'all', 'push'];
     this.players = roster ? roster.map(q => ({ ...q })) : this.sim.P.map((p, k) => humans.includes(k) ? { name: name || '你', skin, bot: false } : { name: pool.pop(), skin: 0, bot: true }); let s = skin; if (!roster) for (const q of this.players) if (q.bot) q.skin = ++s % skins; /* 每套輪流，平均分配 */
     this.bots = this.players.map((q, k) => q.bot ? new Bot(k, STY[k % STY.length], .5 + R() * .45, R) : null); this.acc = 0; this.events = []; this.hold = false; this.ms = 0; this.b = unpack(this.sim.pack()); this.a = this.b; this.fresh = true;
     this.log = { steps: 0, zones: Array(7).fill(-1), dist: 0, push: 0, rod: 0 }; this.log.zones[0] = 0; // 0 號玩家的操作紀錄摘要，送成績時附上

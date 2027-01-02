@@ -4,8 +4,9 @@ import { zoneHits, wellHits, areaOf, WG, EDGE, INSIDE } from './space.js';
 import { WELLS } from './layout.js';
 const S = .125, X0 = -12, Z0 = -84, W = 512, H = 752, BODY = .23; // 每格 12.5 公分
 export class Nav {
-  constructor(box) {
-    this.rects = [...ZONES.flatMap((_, i) => zoneHits(i, box)), ...WELLS.flatMap(wellHits)]; this.box = box;
+  /** extra：另外要擋住的長方形（多人模式的販賣機） */
+  constructor(box, extra = []) {
+    this.rects = [...ZONES.flatMap((_, i) => zoneHits(i, box)), ...WELLS.flatMap(wellHits), ...extra]; this.box = box;
     // 每平方公尺記住附近有哪些長方形，查碰撞才快
     const bw = this.bw = Math.ceil(W * S), bh = Math.ceil(H * S); this.bins = Array.from({ length: bw * bh }, () => []); this.rects.forEach(r => { for (let i = Math.max(0, Math.floor(r[0] - X0 - .6)); i <= Math.min(bw - 1, Math.floor(r[1] - X0 + .6)); i++) for (let j = Math.max(0, Math.floor(r[2] - Z0 - .6)); j <= Math.min(bh - 1, Math.floor(r[3] - Z0 + .6)); j++) this.bins[j * bw + i].push(r); });
     this.free = new Uint8Array(W * H); this.soft = new Uint8Array(W * H); const start = this.cell(SPAWN(1)[0], ZONES[3].origin[2] + SPAWN(1)[1]); const block = new Uint8Array(W * H);
