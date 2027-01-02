@@ -113,7 +113,7 @@ export class Sim {
   }
   #peel(q, on) { if (on) this.peels.push(q); else this.peels.splice(this.peels.indexOf(q), 1); this.events.push({ e: 'peel', id: q.id, x: q.x, z: q.z, on }); }
   /** 抽道具：越落後，拿到水和野豬的機會稍高 */
-  #draw(p) { const n = this.P.filter(o => o !== p && (o.done || o.left < p.left)).length / Math.max(1, this.P.length - 1), W = ITEM.kinds.map(k => k === 'water' || k === 'boar' ? 1 + n * ITEM.luck : 1); let q = this.rnd() * W.reduce((a, b) => a + b); for (let k = 0; k < W.length; k++) if ((q -= W[k]) <= 0) return ITEM.kinds[k]; return ITEM.kinds[0]; }
+  #draw(p) { const n = this.P.filter(o => o !== p && (o.done || o.left < p.left)).length / Math.max(1, this.P.length - 1), W = ITEM.kinds.map(k => k === 'water' || k === 'boar' ? 1 + n * ITEM.luck : k === 'mic' ? ITEM.rare : 1); let q = this.rnd() * W.reduce((a, b) => a + b); for (let k = 0; k < W.length; k++) if ((q -= W[k]) <= 0) return ITEM.kinds[k]; return ITEM.kinds[0]; }
   /** 用掉手上的道具 */
   #use(p) {
     const { x, z } = this, i = p.i, k = i - this.n, item = p.item, I = ITEM[item], X = x[i], Z = z[i], yaw = this.yaw[i], s = Math.sin(yaw), c = Math.cos(yaw); p.item = ''; p.use = 0; this.events.push({ e: 'use', k, item, x: X, z: Z, yaw, t: I.show || 0 }); const low = this.area[i] > 3 ? ITEM.water.well : 1; for (let v = 0; v < BOXES.length; v++) p.vt[v] = Math.max(p.vt[v], this.t - ITEM.again + 1); /* 用掉後至少隔一秒才會再拿到 */

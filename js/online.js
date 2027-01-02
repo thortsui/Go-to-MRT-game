@@ -8,7 +8,7 @@ const WARN = '提醒：自由配對會和不認識的人直接互連，對方有
 const rnd = (a, b) => a + Math.random() * (b - a), okName = s => typeof s === 'string' ? s.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, 8) : '', seen = { get yes() { try { return localStorage.getItem('mrtPeerOk') === '1'; } catch { return false; } }, set() { try { localStorage.setItem('mrtPeerOk', '1'); } catch { } } };
 const put = (l, o) => l.send(JSON.stringify(o)), int = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 
-let api = null, node = null, gen = 0, H = null, C = null, ses = null, mine = { name: '', skin: 0 }, asked = null, anon = false, since = 0; // asked：等使用者按「準備好了」才做的事；anon：自由配對，不送名字；H：我是房主；C：我是訪客；gen：每次離開就加 1，舊的等待就作廢
+let stall = 0, api = null, node = null, gen = 0, H = null, C = null, ses = null, mine = { name: '', skin: 0 }, asked = null, anon = false, since = 0; // asked：等使用者按「準備好了」才做的事；anon：自由配對，不送名字；H：我是房主；C：我是訪客；gen：每次離開就加 1，舊的等待就作廢
 const link = code => `${location.origin}${location.pathname}?r=${code}`, skin = v => int(v, api.skins()) ? v : 0;
 /** 自由配對沒有房號，把邀請那一塊收起來 */
 const paint = s => { const b = document.querySelector('#ron'); b.hidden = anon; b.closest('section').querySelector('h2').textContent = anon ? '自由配對' : '邀朋友'; api.room.draw(s); };
@@ -82,12 +82,12 @@ async function seek(g) {
 function find() { asked = null; seen.set(); const g = ++gen; since = Date.now(); say('正在找人…'); seek(g).catch(e => fail(g, e)); }
 
 /** 每 0.25 秒：心跳、斷線、配對倒數、切到背景時繼續算 */
-let beat = 0;
+let beat = 0, seenAt = 0; const START = 6; // 開局後這幾秒，場景和聲音還在載入，斷線判斷放寬
 function tick() {
-  const t = Date.now(), ping = t - beat >= NET.ping; if (ping) beat = t;
-  if (H) { for (const s of people()) if (s.link && t - s.at > (H.phase === 'play' && !s.up ? NET.load + NET.quiet : NET.quiet)) drop(s); if (ping) for (const s of people()) if (s.link) put(s.link, { k: 'hb' }); if (H.phase === 'play' && ses && !ses.sim.over && performance.now() - ses.last > 200) ses.pump();
+  const t = Date.now(), gap = seenAt ? t - seenAt - 250 : 0; seenAt = t; if (gap > 700) { /* 自己卡住的時間不算在對方頭上：訊息其實已經到了，只是還沒輪到處理 */ if (C) C.at += gap; if (H) for (const s of H.seats.values()) if (s.at) s.at += gap; stall = Math.max(stall, gap); } const ping = t - beat >= NET.ping; if (ping) beat = t;
+  if (H) { for (const s of people()) if (s.link && t - s.at > (H.phase === 'play' && (!s.up || ses && ses.sim.t < START) ? NET.load + NET.quiet : NET.quiet)) drop(s); if (ping) for (const s of people()) if (s.link) put(s.link, { k: 'hb' }); if (H.phase === 'play' && ses && !ses.sim.over && performance.now() - ses.last > 200) ses.pump();
     if (H.match && H.phase === 'lobby') { const P = people(), all = P.length > 1 && P.every(p => p.ready), full = P.length >= MATCH.need; if (full || all) { H.goAt ||= t + MATCH.count; if (t >= H.goAt) return start(); } else H.goAt = 0; if (P.length === 1 && H.slot > 0 && t > H.look) { const g = ++gen, a = H.alias; H = null; a?.close(); seek(g).catch(e => fail(g, e)); return; } /* 一個人在後面的槽位等：回前面看看有沒有人 */ const m = note(); if (m !== H.said) { H.said = m; sync(); } } }
-  else if (C) { if (ping) put(C.link, { k: 'pi', t: performance.now() }); if (t - C.at > (C.play && !ses ? NET.load + NET.quiet : NET.quiet)) lost(WHY.lost); }
+  else if (C) { if (ping) put(C.link, { k: 'pi', t: performance.now() }); if (t - C.at > (C.play && (!ses || ses.sim.t < START) ? NET.load + NET.quiet : NET.quiet)) lost(WHY.lost); }
 }
 
 export const online = {
@@ -100,6 +100,6 @@ export const online = {
   setBots(n) { if (!H || H.match || H.phase !== 'lobby') return; H.bots = Math.max(0, Math.min(GAME.players - H.seats.size, n | 0)); sync(); },
   setReady(v) { if (asked) return asked(); if (H) { H.seats.get(1).ready = !!v; sync(); } else if (C) put(C.link, { k: 'ready', v: !!v }); },
   start() { if (H && !H.match) start(); },
-  /** 測試和量流量用 */
-  get debug() { return { H, C, ses, gen }; },
+  /** 測試和量流量用；stall：這台裝置卡住最久幾毫秒 */
+  get debug() { return { stall, H, C, ses, gen }; },
 };

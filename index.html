@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#16233b">
-<meta name="description" content="12:10 到 01:00，用雨傘撥開人潮、擠過去，趕上末班車。">
+<meta name="description" content="用雨傘撥開人潮、擠過去，趕上末班車。單人比時間，多人比誰先上車。">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="format-detection" content="telephone=no">
 <title>末班車衝衝衝</title>
 <link rel="icon" type="image/png" sizes="64x64" href="icons/icon-64.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
@@ -22,7 +22,8 @@
   <div id="stickzone"><div id="stick"><i></i></div></div>
   <div id="skills"><div id="bumb" class="skill" role="group" aria-label="雨傘搖桿，往右拖就從正前方往右揮，往左同理，往前拖是戳"><svg viewBox="0 0 96 96" aria-hidden="true"><path d="M17 40 9 48l8 8M79 40l8 8-8 8M40 17l8-8 8 8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><i><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3v6m0 0c3 7 5 14 5 20 0 3-2 5-5 5s-5-2-5-5c0-6 2-13 5-20Z" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 33v8q0 4 4 4t4-4" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><b>雨傘</b></i></div>
     <button type="button" id="bpush" class="skill" aria-label="擠，往前衝"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 12l14 12L5 36V12Zm17 0 19 12-19 12V12Z" fill="currentColor"/></svg><b>擠</b></button>
-    <button type="button" id="bopen" class="skill" aria-label="開傘，把附近的人彈飛，10 秒用一次"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7C13 7 5 15 4 26c3-3 7-3 10 0 3-3 7-3 10 0 3-3 7-3 10 0 3-3 7-3 10 0C43 15 35 7 24 7Z" fill="currentColor"/><path d="M24 4v4m0 18v12q0 5 4.5 5t4.5-5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><em></em><b>開傘</b></button></div>
+    <button type="button" id="bopen" class="skill" aria-label="開傘，把附近的人彈飛，10 秒用一次"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7C13 7 5 15 4 26c3-3 7-3 10 0 3-3 7-3 10 0 3-3 7-3 10 0 3-3 7-3 10 0C43 15 35 7 24 7Z" fill="currentColor"/><path d="M24 4v4m0 18v12q0 5 4.5 5t4.5-5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><em></em><b>開傘</b></button>
+    <button type="button" id="bitem" class="skill none" aria-label="道具，還沒有拿到"><img alt="" width="96" height="96" hidden><b>道具</b></button></div>
   <p id="say" role="status"></p><div id="count" aria-hidden="true"></div>
 </div>
 
@@ -53,7 +54,7 @@
 <main id="room" class="screen" hidden>
   <div class="scroll"><div class="cards">
     <section class="card"><h2>邀朋友</h2><div class="invite" id="ron" hidden><div class="qr" id="rqr"></div><div class="col"><p>房號 <b id="rcode"></b></p><button type="button" id="rcopy" class="ghost">複製連結</button></div></div><div class="invite" id="roff"><div class="qr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z"/></svg></div><p><b>邀朋友尚未開放</b><br>QR Code、房號和複製連結要等連線功能做好。現在可以先加電腦一起玩。</p></div><p id="rmsg" role="status" hidden></p><h2>選造型</h2><div class="skins" role="radiogroup" aria-label="造型"></div></section>
-    <section class="card"><h2>玩家名單　<span id="rnum"></span></h2><ol id="seats"></ol><div id="botbox" class="col"><button type="button" id="rfill" class="fill">全部加電腦</button><div class="step"><button type="button" id="rless" aria-label="少一個電腦">−</button><span>電腦 <b id="rbots">0</b> 個</span><button type="button" id="rmore" aria-label="多一個電腦">＋</button></div></div><p class="hint">一間最多 8 人，玩家之間可以互相擠。</p></section>
+    <section class="card"><h2>玩家名單　<span id="rnum"></span></h2><ol id="seats"></ol><div id="botbox" class="col"><button type="button" id="rfill" class="fill">全部加電腦</button><div class="step"><button type="button" id="rless" aria-label="少一個電腦">−</button><span>電腦 <b id="rbots">0</b> 個</span><button type="button" id="rmore" aria-label="多一個電腦">＋</button></div></div><p class="hint">一間最多 8 人，比誰先上車，沒有時間限制。經過販賣機會拿到道具。</p></section>
   </div></div>
   <div class="row bottom"><button type="button" id="rleave" class="ghost">離開</button><button type="button" id="rhow" class="ghost">玩法</button><button type="button" id="rstart" class="big go"><b>開始遊戲</b></button></div>
 </main>
@@ -65,7 +66,7 @@
     <div class="row two foot"><button type="button" id="kback" class="ghost">返回</button><button type="button" id="kagain" class="ghost">重新整理</button></div></section>
 </main>
 
-<div id="how" class="veil scroll" role="dialog" aria-modal="true" aria-label="玩法" hidden><div class="card"><h2>怎麼玩</h2><div id="howbox"></div><p>擠到別的玩家，會把對方推開。</p><p>按「開傘」把附近的人全部彈飛，10 秒用一次。同一個人被雨傘打到第三下，也會飛出去。</p><p class="hint keys"></p><div class="row two foot"><button type="button" id="hclose" class="big go"><b>知道了</b></button></div></div></div>
+<div id="how" class="veil scroll" role="dialog" aria-modal="true" aria-label="玩法" hidden><div class="card"><h2>怎麼玩</h2><p><b>比誰先上車，沒有時間限制。</b>第一個人上車後，15 秒就關門；沒上車的照離車門多遠排名。</p><p>經過<b>販賣機</b>旁邊就會拿到一個道具，按「道具」才會用，一次只能帶一個。</p><ul class="how"><li><b>水</b>：把前面的人沖走。</li><li><b>野豬</b>：騎著往前衝，撞飛路上的人。</li><li><b>香蕉皮</b>：丟在身後，下一個踩到的玩家會滑倒，自己也會。</li><li><b>麥克風</b>：把附近的人吸過來困住 3 秒，自己也不能動。</li></ul><div id="howbox"></div><p>擠到別的玩家，會把對方推開。</p><p>按「開傘」把附近的人全部彈飛，10 秒用一次。同一個人被雨傘打到第三下，也會飛出去。</p><p class="hint keys"></p><div class="row two foot"><button type="button" id="hclose" class="big go"><b>知道了</b></button></div></div></div>
 <div id="pause" class="veil scroll" role="dialog" aria-modal="true" aria-label="暫停" hidden><div class="card"><h2>暫停</h2><div class="opt"><span>畫質</span><div id="quality" class="seg"><button type="button" data-q="-1">自動</button><button type="button" data-q="2">高</button><button type="button" data-q="1">中</button><button type="button" data-q="0">低</button></div></div>
   <button type="button" id="pgo" class="big go"><b>繼續</b></button><div class="row two"><button type="button" id="pagain" class="ghost">重新開始</button><button type="button" id="pexit" class="ghost">回首頁</button></div></div></div>
 <div id="result" class="veil scroll" role="dialog" aria-modal="true" aria-label="結果" hidden><div class="card"><h2 id="rtitle"></h2><p id="rsub"></p><dl id="times" hidden><div><dt>本次</dt><dd id="tnow"></dd></div><div><dt>最佳</dt><dd id="tbest"></dd></div><div><dt id="tword">差</dt><dd id="tdiff"></dd></div></dl><p id="rnet" role="status" hidden></p><button type="button" id="rretry" class="ghost" hidden>再上傳一次</button><ol id="rows"></ol><div class="row two foot"><button type="button" id="rexit" class="ghost">回首頁</button><button type="button" id="rboard" class="ghost">排行榜</button><button type="button" id="ragain" class="big go"><b>再來一次</b></button></div></div></div>
