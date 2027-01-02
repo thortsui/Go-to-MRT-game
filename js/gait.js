@@ -120,7 +120,7 @@ export class Gait {
     if (p) this.slot[i - this.n] = { B, r, x, y, z, cs, sn, size, tall };
   }
   /** 右手去握雨傘：直接看雨傘畫在哪裡，雨傘怎麼畫都跟得上 */
-  hands(umb, eye, me) { this.#marks(eye, me); const M = umb.instanceMatrix.array; this.slot.forEach((s, j) => { if (!s) return; const o = j * 16, r = s.r + 12, a = M[o + 12] - s.x, b = M[o + 13] - s.y, c = M[o + 14] - s.z, on = umb.visible && M[o] * M[o] + M[o + 2] * M[o + 2] > .01; s.B[r] = (a * s.cs - c * s.sn) / s.size; s.B[r + 1] = b / s.tall; s.B[r + 2] = (a * s.sn + c * s.cs) / s.size; s.B[r + 3] = on ? 1 : 0; }); for (const m of this.used) { m.gait.clearUpdateRanges(); m.gait.addUpdateRange(0, Math.max(1, m.count) * 16); m.gait.needsUpdate = true; } }
+  hands(umb, eye, me) { this.#marks(eye, me); const M = umb.instanceMatrix.array; this.slot.forEach((s, j) => { if (!s) return; const o = j * 16, r = s.r + 12, a = M[o + 12] - s.x, b = M[o + 13] - s.y, c = M[o + 14] - s.z, on = umb.visible && M[o] * M[o] + M[o + 2] * M[o + 2] > .01; s.B[r] = (a * s.cs - c * s.sn) / s.size; s.B[r + 1] = b / s.tall; s.B[r + 2] = (a * s.sn + c * s.cs) / s.size; s.B[r + 3] = on ? 1 : 0; if (s.free) { s.B[r] = s.free[0]; s.B[r + 1] = s.free[1]; s.B[r + 3] = 0; } /* 沒拿傘：右手跟道具的姿勢 */ }); for (const m of this.used) { m.gait.clearUpdateRanges(); m.gait.addUpdateRange(0, Math.max(1, m.count) * 16); m.gait.needsUpdate = true; } }
   /** 大嚇一跳時頭上冒三道短線。整批一次畫完，最多 MARKS 個；彈飛的星星和星芒也畫在同一批；太遠、或擋在鏡頭和自己中間的不畫 */
   marks() {
     const G = new T.PlaneGeometry(.5, .3), n = ALL; this.aJ = new T.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(T.DynamicDrawUsage); G.setAttribute('aJ', this.aJ); this.aK = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(T.DynamicDrawUsage); G.setAttribute('aK', this.aK);
