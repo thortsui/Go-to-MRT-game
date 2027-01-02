@@ -11,7 +11,7 @@ export const ITEMV = {
   boar: { seat: .66, puff: .3, hop: .32, pace: 21 }, // 騎的人屁股多高、煙團多大、結束時跳多久、腳步多快
   mic: { beat: 7.4, sway: .15, bye: .9, r: 3.2 }, // 搖擺快慢、歪多少、結束揮手多久、音波多大
   peel: { fly: .42, back: .5 }, // 丟出去、被踩飛各多久
-  hold: { x: .4, y: .12, size: .3 }, // 帶著的道具浮在頭旁邊：往右、比頭頂高多少、多大
+  hold: { x: .36, y: .3, size: .38 }, // 帶著的道具浮在頭旁邊：往右、比頭頂高多少、多大
   vend: { shake: .5, fly: .5 },
 };
 const KINDS = ['water', 'boar', 'banana', 'mic', 'banana_peel'], CAPS = 24, INK = 'vec3(.03, .045, .12)', FX = 220;
@@ -137,7 +137,7 @@ void main() { u = position.xy; t = aT; H = 0.; float p = clamp(aT / .62, 0., 1.)
   /** 每幀最後呼叫：把模型和特效擺好。eye 是鏡頭，me 是自己的座位 */
   draw(eye, me) {
     const gt = this.crowd.gait, N = gt.n, P = this.crowd.pos, top = k => gt.tall[12 + this.crowd.players[k].skin], pl = k => { const w = (N + k) * 6; return P[w] < 1e8 ? P.subarray(w, w + 6) : null; }; for (const k of KINDS) this.m[k].count = 0;
-    this.held.forEach((h, k) => { const p = h && pl(k); if (!p || h.t < 0 || gt.fly[N + k] || !this.m[h.item]) return; const m = this.m[h.item], s = ITEMV.hold.size / m.tall * (h.item === 'boar' ? 1.15 : 1) * (1 + .35 * Math.exp(-h.t * 9) * Math.cos(h.t * 26)) * sm(0, .1, h.t), cs = Math.cos(p[3]), sn = Math.sin(p[3]), x = -ITEMV.hold.x; /* 玩家的右邊 */ this.#put(h.item, p[0] + cs * x - sn * .1, p[1] + top(k) + ITEMV.hold.y + .035 * Math.sin(this.time * 3 + k) - m.mid * s, p[2] - sn * x - cs * .1, this.time * 1.8 + k, s); });
+    this.held.forEach((h, k) => { const p = h && pl(k); if (!p || h.t < 0 || gt.fly[N + k] || !this.m[h.item]) return; const m = this.m[h.item], s = ITEMV.hold.size / m.tall * (h.item === 'boar' ? .8 : 1) * (1 + .35 * Math.exp(-h.t * 9) * Math.cos(h.t * 26)) * sm(0, .1, h.t), cs = Math.cos(p[3]), sn = Math.sin(p[3]), x = -ITEMV.hold.x; /* 玩家的右邊 */ this.#put(h.item, p[0] + cs * x - sn * .1, p[1] + top(k) + ITEMV.hold.y + .035 * Math.sin(this.time * 3 + k) - m.mid * s, p[2] - sn * x - cs * .1, this.time * 1.8 + k, s); });
     for (const d of this.drops) { const p = pl(d.k), s = this.spots[d.v], m = this.m[d.item]; if (!p || !s || !m) continue; const e = d.t / ITEMV.vend.fly, q = sm(.15, 1, e), z = ITEMV.hold.size / m.tall * sm(0, .15, e), y = heightAt(s.x, s.z); this.#put(d.item, mix(s.x + Math.sin(s.yaw) * .5, p[0] - Math.cos(p[3]) * ITEMV.hold.x, q), mix(y + .35, p[1] + top(d.k) + ITEMV.hold.y, q) + 2 * q * (1 - q), mix(s.z + Math.cos(s.yaw) * .5, p[2] + Math.sin(p[3]) * ITEMV.hold.x, q), e * 9, z, e * 6.28); }
     for (const p of this.peels.values()) { let x = p.x, z = p.z, y = p.y + .01, rx = 0, s = 1, sy = 1; const f = p.t / ITEMV.peel.fly; if (p.out >= 0) { const e = p.out / ITEMV.peel.back; s = 1 - sm(p.gone ? 0 : .6, 1, e); if (!p.gone) { x += Math.sin(p.a) * 1.5 * e; z += Math.cos(p.a) * 1.5 * e; y += 4.5 * e * (1 - e) + .1 * e; rx = e * 13; } } else if (f < 1) { x = mix(p.x0, p.x, f); z = mix(p.z0, p.z, f); y += mix(.95, 0, f) + 1.5 * f * (1 - f); rx = (1 - f) * 7; s = sm(0, .2, f); } else { const q = cl((p.t - ITEMV.peel.fly) / .25); y += .13 * 4 * q * (1 - q); sy = 1 - .35 * Math.sin(q * PI); } this.#put('banana_peel', x, y, z, p.r, s * 1.15, rx, 0, s * 1.15 * sy); }
     this.act.forEach((a, k) => { const p = a && pl(k); if (!p) return; const x = p[0], z = p[2], yaw = p[3], sn = Math.sin(yaw), cs = Math.cos(yaw), fly = gt.fly[N + k];
