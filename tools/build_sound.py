@@ -87,4 +87,23 @@ for k, (i, a, d) in {'boom0': (394174, 0, 1.3), 'boom1': (434258, 0, 1.5), 'boom
 t = np.arange(int(1.1 * R)) / R; f = 900 + 1500 * (t / 1.1) ** .7; w = np.sin(2 * np.pi * np.cumsum(f + 25 * np.sin(2 * np.pi * 17 * t)) / R) * .3 + flt(rng.standard_normal(len(t)), 1800, 5000) * .35
 B['whiz'] = level(w * np.sin(np.pi * np.minimum(1, t / 1.1)) ** 1.5, -24, -8)  # 升空咻聲（合成：找不到授權合適又乾淨的）
 sprite('fx', B, 72)
+
+# ---- 多人模式道具 ----
+n01 = lambda x: x / np.abs(x).max(); cv = lambda i, a, d, k=1.: pitch(fs(i, a, d), k); I = {}
+y = np.zeros(int(1.75 * R)); put(y, fade(n01(flt(fs(250194, 3.1, .22), 2500)), .01, .04), 0, .35); put(y, fade(n01(fs(250194, 3.72, 1.45)), .01, .25), .24, .95); I['vend'] = y  # 真販賣機：按鍵嗶、罐子掉出
+y = np.zeros(int(2.1 * R)); jet = flt(rng.standard_normal(int(1.1 * R)), 500, 6000) * np.minimum(1, np.arange(int(1.1 * R)) / (.12 * R)); put(y, fade(n01(jet), 0, .6), 0, .28)  # 噴出的底噪是合成
+for k, (q, t, g) in enumerate(((.8, 0, .9), (1.0, .16, .8), (.65, .34, 1), (1.15, .6, .55))): put(y, fade(n01(cv(148317, .06 if k < 2 else .34, .84 if k > 1 else 1.12, q)), .004, .3), t, g)
+I['water'] = y
+y = np.zeros(int(1.7 * R)); put(y, fade(n01(fs(103421, 0, .7)), .01, .06), 0, .6); put(y, fade(n01(fs(103421, 1.55, .7)), .02, .1), .62, .45)
+g = flt(cv(175356, 2.0, 1.5, 1.4), 70); put(y, fade(n01(g), .05, .15), .08, .9); put(y, fade(n01(cv(146977, .14, .4, .85)), .003, .15), .92, 1); I['boar'] = y
+t = np.arange(int(.42 * R)) / R; f = 620 + 1250 * (t / .42) ** 1.6; w = np.sin(2 * np.pi * np.cumsum(f) / R) * np.minimum(1, t / .03); y = np.zeros(int(1.0 * R)); put(y, fade(w, 0, .05), 0, .3); put(y, fade(n01(cv(146983, .3, .42, .8)), .004, .15), .44, 1); I['slip'] = y  # 咻是合成
+I['peel'] = fade(flt(cv(148972, .18, .27, .8), 90, 3200), .004, .06)
+y = np.zeros(int(3.15 * R)); t = np.arange(int(.5 * R)) / R; sq = (np.sin(2 * np.pi * 2350 * t) + .5 * np.sin(2 * np.pi * 3130 * t)) * np.minimum(1, t / .2) ** 2; put(y, fade(sq, 0, .12), 0, .22)  # 回授尖音是合成
+put(y, fade(n01(fs(169233, 0, 2.7)), .08, .6), .42, .8); put(y, fade(n01(flt(fs(268103, 1, 2.6), 200)), .1, .6), .45, .4)
+def oh(f, d):  # 一個人唱「喔」：脈衝聲源過三個共振峰
+    t = np.arange(int(d * R)) / R; ph = np.cumsum(f * (1 + .012 * np.sin(2 * np.pi * rng.uniform(4.8, 6) * t + rng.uniform(0, 6))) / R) * 2 * np.pi; x = sum(np.sin(k * ph) / k for k in range(1, 24)); return fade(sum(g * S.sosfilt(S.butter(2, [c * .86, c * 1.16], 'band', fs=R, output='sos'), x) for c, g in ((460, 1), (820, .7), (2700, .12))), .05, .1)
+c = np.zeros(len(y)); [put(c, oh(f * o * rng.uniform(.985, 1.015), .6), .6 + i * .68 + rng.uniform(0, .05), rng.uniform(.5, 1)) for i, f in enumerate((196, 220, 174.6)) for o in (1, 1, 1, 2, 2, 2, 1, 2)]
+put(y, n01(room(c, .8, .4)[:len(y)]), 0, .5); I['mic'] = y  # 「喔喔喔」是合成，三個音自己編的
+for k, to_ in dict(vend=-17, water=-15, boar=-14, slip=-16, peel=-19, mic=-16).items(): I[k] = fade(level(I[k], to_, -2), .002, .04)
+sprite('items', I, 80)
 json.dump(META, open(OUT + 'sound.json', 'w'), separators=(',', ':'))
